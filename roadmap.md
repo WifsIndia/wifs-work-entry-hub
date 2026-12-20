@@ -8,7 +8,11 @@ Completed: Support Assignments added to the Admin/Super Admin menu at /admin/sup
 
 Completed: read-only Organizational Hierarchy page at /admin/org-hierarchy for Admin and Super Admin, below Support Assignments in the menu; tree from profiles.manager_id (primary) and employee_managers (additional), with search, role and reporting-manager filters, expand/collapse and a details dialog. Checked with the Super Admin account and read-only fixtures; not yet seen with real multi-level data because only one account exists.
 
-Not started (by request): Support Relationships Visualization, Task Permission Integration, clear-primary.
+## Phase 3: Support Relationships Visualization
+
+Completed: Organizational Hierarchy now has two tabs, Reporting Hierarchy (unchanged) and a read-only Support Relationships view with By subject / By helper cards, name and role filters, an only-with-helpers switch, and active plus closed history per person through the existing read functions. Checked with the Super Admin account and read-only fixtures; not yet seen with real assignments because none exist.
+
+Not started (by request): Task Permission Integration, clear-primary.
 
 ## Focused role corrections
 
