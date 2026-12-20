@@ -50,6 +50,13 @@
       "when": 1797744994410,
       "tag": "0006_wifs_partners_targets_support",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797784389302,
+      "tag": "0007_task_support_permissions",
+      "breakpoints": true
     }
   ]
 }

@@ -32,3 +32,4 @@ use the editor.
 ## Import architecture
 - Preserve the imported TanStack routes and role-checked operations; use this project’s Lovable Cloud clients and migration tools so the new project never reads the source database.
 - Original SQL is archived under `.lovable/import-source/migrations` for source integrity tests; executable history is owned by Lovable’s migration tools.
+- Task access is decided in the database (task policies and `guard_task_update`); support-based scope lives in the `wifs_task_support_*` functions, which read only the signed-in user's direct active `support_assignments`. Why: the Tasks page must never be the only gate. The applied SQL is kept at `.lovable/phase4/task_support_permissions.sql` for rule tests.

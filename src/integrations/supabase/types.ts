@@ -3349,6 +3349,27 @@ export type Database = {
         Args: { _actor: string; _emp: string }
         Returns: boolean
       }
+      wifs_task_coassignee_allowed: {
+        Args: { _task: string; _user: string }
+        Returns: boolean
+      }
+      wifs_task_support_can_assign: {
+        Args: { _target: string }
+        Returns: boolean
+      }
+      wifs_task_support_can_view: {
+        Args: { _assignee: string; _task: string }
+        Returns: boolean
+      }
+      wifs_task_support_people: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          assignable: boolean
+          employee_code: string
+          full_name: string
+          id: string
+        }[]
+      }
       wifs_update_user_reporting: {
         Args: {
           _employee: string

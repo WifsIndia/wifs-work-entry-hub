@@ -12,7 +12,15 @@ Completed: read-only Organizational Hierarchy page at /admin/org-hierarchy for A
 
 Completed: Organizational Hierarchy now has two tabs, Reporting Hierarchy (unchanged) and a read-only Support Relationships view with By subject / By helper cards, name and role filters, an only-with-helpers switch, and active plus closed history per person through the existing read functions. Checked with the Super Admin account and read-only fixtures; not yet seen with real assignments because none exist.
 
-Not started (by request): Task Permission Integration, clear-primary.
+## Phase 4: Reporting and support-based task permissions
+
+Completed: task rules in the database now also follow active support assignments (view for helpers of a subject; create/edit for a WIFS Manager or Company Manager helping an ADO, toward that ADO's other helpers; create/edit for a Company Manager toward their own helpers). Reporting-based rules and task deletion unchanged. Tasks page offers the extra assignees the database allows. Checked: migration applied, 11 rule tests, Tasks page loads and the assignee list works for the Super Admin.
+
+Open:
+- Live check with real ADO, Company Manager, WIFS Manager and Employee accounts and real support assignments: waits on those accounts existing (none were created).
+- Company Manager role has no Tasks permission; the owner chose to leave it off. Until it is switched on in Settings → Roles & Permissions, Company Managers cannot use the new task access.
+
+Not started (by request): clear-primary.
 
 ## Focused role corrections
 

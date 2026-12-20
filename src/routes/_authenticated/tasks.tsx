@@ -13,6 +13,7 @@ import { todayISO } from "@/lib/format";
 import { formatDate } from "@/lib/format";
 import { Empty, Loading, PageHeader, StatusPill } from "@/components/AppShell";
 import { useScopedPeople } from "@/components/TeamOverview";
+import { assignableOptions, canOpenTaskEditor, taskManageAccess, withSupportNames, type TaskSupportPerson } from "@/lib/task-support-scope";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,10 +65,27 @@ const assigneeNames = (t: TaskRow) => {
   return Array.from(names.values()).join(", ");
 };
 
+/** People related to the viewer through active support assignments; the database decides who is assignable. */
+function useTaskSupportPeople() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["task-support-people", user?.id],
+    enabled: !!user,
+    staleTime: 60_000,
+    queryFn: async (): Promise<TaskSupportPerson[]> => {
+      const { data, error } = await supabase.rpc("wifs_task_support_people");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
 function TasksPage() {
   const { user, hasRole } = useAuth();
   const perm = usePermission("tasks");
-  const canManage = hasRole("admin", "manager", "ado") && perm.create;
+  const supportPeople = useTaskSupportPeople();
+  const access = taskManageAccess({ roleManage: hasRole("admin", "manager", "ado") && perm.create, canCreate: perm.create, support: supportPeople.data ?? [] });
+  const canManage = access.canManage;
   const [filter, setFilter] = useState<"ALL" | TaskStatus>("ALL");
   const [mineOnly, setMineOnly] = useState(!canManage);
   const [editing, setEditing] = useState<TaskRow | "new" | null>(null);
@@ -76,7 +94,7 @@ function TasksPage() {
   const canFilterEmp = hasRole("admin", "hr", "manager");
   const today = todayISO();
 
-  const { data, isLoading } = useQuery({
+  const { data: rawTasks, isLoading } = useQuery({
     queryKey: ["tasks", user?.id, mineOnly],
     enabled: !!user,
     queryFn: async () => {
@@ -91,6 +109,8 @@ function TasksPage() {
       return mineOnly ? list.filter((t) => assigneeIds(t).includes(user!.id)) : list;
     },
   });
+
+  const data = rawTasks ? withSupportNames(rawTasks, supportPeople.data ?? []) : rawTasks;
 
   const isOpen = (t: TaskRow) => t.status !== "COMPLETED" && t.status !== "CANCELLED";
   const isOverdue = (t: TaskRow) => !!t.due_date && t.due_date < today && isOpen(t);
@@ -176,7 +196,7 @@ function TasksPage() {
           task={viewing}
           onClose={() => setViewing(null)}
           onEdit={
-            canManage && (hasRole("admin") || viewing.assignee_id !== user?.id || viewing.created_by === user?.id)
+            canOpenTaskEditor({ access, isAdmin: hasRole("admin"), userId: user?.id, task: viewing })
               ? () => {
                   setEditing(viewing);
                   setViewing(null);
@@ -193,6 +213,8 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
   const { user, hasRole } = useAuth();
   const qc = useQueryClient();
   const people = useScopedPeople(hasRole("admin") ? "all" : "team");
+  const supportPeople = useTaskSupportPeople();
+  const assignable = assignableOptions(people.data ?? [], supportPeople.data ?? []);
   const companies = useQuery({
     queryKey: ["task-companies"],
     queryFn: async () => (await supabase.from("companies").select("id, name").eq("active", true).order("name")).data ?? [],
@@ -285,11 +307,11 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
           </Field>
           <Field label="Assign to">
             <MultiSearchSelect byRole aria-label="Assignees" value={f.assignee_ids} onChange={(v) => setF({ ...f, assignee_ids: v })}
-              placeholder={people.data?.length ? "Search employees…" : "No team members available"}
+              placeholder={assignable.length ? "Search employees…" : "No team members available"}
               options={[
-                ...(people.data ?? []).map((p) => ({ value: p.id, label: p.full_name, hint: p.employee_code ?? undefined })),
-                ...(task ? task.task_assignees.filter((a) => !(people.data ?? []).some((p) => p.id === a.user_id)).map((a) => ({ value: a.user_id, label: a.profile?.full_name ?? "—" })) : []),
-                ...(task && !(people.data ?? []).some((p) => p.id === task.assignee_id) && !task.task_assignees.some((a) => a.user_id === task.assignee_id) ? [{ value: task.assignee_id, label: task.assignee?.full_name ?? "—" }] : []),
+                ...assignable,
+                ...(task ? task.task_assignees.filter((a) => !assignable.some((p) => p.value === a.user_id)).map((a) => ({ value: a.user_id, label: a.profile?.full_name ?? "—" })) : []),
+                ...(task && !assignable.some((p) => p.value === task.assignee_id) && !task.task_assignees.some((a) => a.user_id === task.assignee_id) ? [{ value: task.assignee_id, label: task.assignee?.full_name ?? "—" }] : []),
               ]} />
             <p className="text-xs text-muted-foreground">Everyone selected sees the task and can update its progress. The first person is the primary assignee.</p>
           </Field>
