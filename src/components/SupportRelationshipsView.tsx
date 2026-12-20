@@ -40,6 +40,8 @@ export function SupportRelationshipsView({ people }: { people: SupportPerson[] }
   const active = useQuery({
     queryKey: ["support-relationships-active"],
     staleTime: 60_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     queryFn: async () => {
       const all: SupportRow[] = [];
       const pageSize = 1000;
@@ -176,10 +178,12 @@ function RelationshipCard({ card, mode, map, onSelect }: { card: SupportCard; mo
 function RelationshipDialog({ selection, map, onClose }: { selection: Selection; map: SupportMap; onClose: () => void }) {
   const { by, person } = selection;
   const [limit, setLimit] = useState(100);
-  // Existing read functions; results are cached per person, so reopening does not fetch again.
+  // Existing read functions; cached results refresh whenever this dialog is reopened.
   const current = useQuery({
     queryKey: ["support-relationships-current", by, person.id],
     staleTime: 60_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     queryFn: async () => {
       const { data, error } = by === "subject"
         ? await supabase.rpc("wifs_support_active_helpers", { _subject: person.id })
@@ -191,6 +195,8 @@ function RelationshipDialog({ selection, map, onClose }: { selection: Selection;
   const history = useQuery({
     queryKey: ["support-relationships-history", by, person.id, limit],
     staleTime: 60_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     queryFn: async () => {
       const { data, error } = await supabase.rpc("wifs_support_assignment_history", {
         ...(by === "subject" ? { _subject: person.id } : { _helper: person.id }), _limit: limit, _offset: 0,

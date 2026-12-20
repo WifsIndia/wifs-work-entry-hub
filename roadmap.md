@@ -22,6 +22,10 @@ Open:
 
 Not started (by request): clear-primary.
 
+## Phase 5: Final implementation cleanup
+
+Completed: Admin and Super Admin Help now document Support Assignments and Organizational Hierarchy, including the Company Manager Tasks OFF default. The existing menu order was verified without navigation changes. Support Relationships refreshes active and history data when reopened or when the browser window regains focus, while tab switching still reuses cached data; 60-card Show More and history from both views are preserved. Preview checks used read-only fixtures and wrote no records; all 151 tests passed.
+
 ## Focused role corrections
 
 Completed: Company Manager identity, main WIFS Manager label, Users role priority/display, and audience role selectors corrected. All 105 tests passed, including 25 focused regressions; preview labels and selectors checked with the existing account and read-only fixtures. No accounts, permissions, sidebar structure, reporting, or support logic changed.

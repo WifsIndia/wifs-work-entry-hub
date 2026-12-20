@@ -29,6 +29,18 @@ describe("help center", () => {
     expect(GUIDES.admin.tasks.filter((t) => t.to === "/super-admin/settings").map((t) => t.id)).toEqual(["manage-lead-options"]);
     expect(GUIDES.admin.tasks.some((t) => t.to === "/payroll")).toBe(false);
   });
+  it("offers the organizational guides only to Admin and Super Admin in navigation order", () => {
+    for (const role of ["admin", "super_admin"] as const) {
+      const guide = GUIDES[role];
+      expect(guide.menu.map((item) => item.label).filter((label) => ["Users", "Support Assignments", "Organizational Hierarchy"].includes(label))).toEqual(["Users", "Support Assignments", "Organizational Hierarchy"]);
+      expect(guide.tasks.map((task) => task.id)).toEqual(expect.arrayContaining(["manage-support-assignments", "organizational-hierarchy"]));
+    }
+    for (const role of ["hr", "manager", "ado", "agent", "employee", "company_manager"] as const) {
+      expect(GUIDES[role].menu.map((item) => item.label)).not.toContain("Support Assignments");
+      expect(GUIDES[role].menu.map((item) => item.label)).not.toContain("Organizational Hierarchy");
+      expect(GUIDES[role].tasks.some((task) => ["/admin/support-assignments", "/admin/org-hierarchy"].includes(task.to))).toBe(false);
+    }
+  });
   it("filters Manager task destinations by page access", () => {
     const allowed = visibleTasks(GUIDES.manager, (m) => m === "leads");
     expect(allowed.length).toBeGreaterThan(0);

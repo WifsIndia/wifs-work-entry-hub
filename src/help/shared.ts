@@ -58,6 +58,8 @@ export const BASIC_MENU: Record<string, MenuTourItem> = {
   profile: { label: "Profile", module: null, text: "Your own details and your documents." },
   help: { label: "Help", module: null, text: "This Help Center." },
   users: { label: "Users", module: "employees", text: "Add user accounts and update their work details." },
+  support: { label: "Support Assignments", module: null, text: "View and manage support helpers, primary helpers and assignment history." },
+  hierarchy: { label: "Organizational Hierarchy", module: null, text: "See reporting managers and support helpers in separate read-only views." },
   partners: { label: "Partners & Products", module: null, text: "Manage partner companies, categories and products." },
   settings: { label: "Settings", module: null, text: "Manage Lead options: lead sources and lost reasons." },
   allSettings: { label: "Settings", module: "settings", text: "Manage office settings, locations and Roles & Permissions." },
@@ -254,6 +256,37 @@ export const T_USERS: TaskGuide = {
   where: "Menu → Users → Add user / Edit", to: "/admin/employees", before: ["Have the person's name, username and work email.", "Use a temporary password that meets the length shown on the form."],
   steps: ["Open Users.", "Tap Add user and fill Full name, Username, Email, Temporary password and Role.", "Tap Create account.", "In the details window, complete the work details and Reporting managers.", "Choose Company access and the available Office locations and Leave policy fields.", "Tap Save changes.", "For an existing person, search by name, username, email or code and tap Edit.", "Share the temporary password privately and ask the person to change it in Profile."],
   see: "The account appears in Users. Fields you cannot change stay unavailable.", mistakes: ["Adding the same person twice.", "Expecting HR to change roles or partner codes, or to use Import. Those actions are restricted."],
+};
+export const T_SUPPORT_ASSIGNMENTS: TaskGuide = {
+  id: "manage-support-assignments", title: "Manage support assignments", category: "administration", module: null,
+  where: "Menu → Support Assignments", to: "/admin/support-assignments",
+  before: ["Only Admin and Super Admin open this page.", "Have a reason ready before adding, removing, reassigning or changing a primary helper."],
+  steps: [
+    "Open Support Assignments, directly below Users.",
+    "Use By subject to choose an ADO, Agent or Company Manager and see all their helpers. Use By helper to see every subject an Employee, WIFS Manager or Company Manager supports.",
+    "To add helpers, tap Add helpers, choose one or more eligible helpers, optionally choose a Primary helper, enter the Reason and tap Add helpers.",
+    "To remove a helper, tap Remove beside that helper, enter the Reason and tap Remove helper.",
+    "To change the primary helper, tap Make primary beside a regular helper and enter the Reason. The previous primary helper stays active as a regular helper.",
+    "Tap History on a subject or helper to see active and closed assignments, dates, reasons and who made each change.",
+  ],
+  see: "The current helpers and primary helper are shown for each subject. Closed assignments remain in history.",
+  mistakes: ["Leaving the Reason empty — every assignment change needs one.", "Expecting Remove to erase history. It closes the assignment and keeps the record."],
+  callouts: [{ kind: "warning", text: "Company Manager Tasks permission is currently disabled by default. A support assignment does not switch it on." }],
+};
+export const T_ORG_HIERARCHY: TaskGuide = {
+  id: "organizational-hierarchy", title: "Read the organizational hierarchy", category: "administration", module: null,
+  where: "Menu → Organizational Hierarchy", to: "/admin/org-hierarchy",
+  before: ["Only Admin and Super Admin open this page.", "This page is read-only."],
+  steps: [
+    "Open Organizational Hierarchy, directly below Support Assignments.",
+    "Reporting Hierarchy shows each person once under their primary reporting manager. Additional reporting managers are marked as separate secondary connections.",
+    "Support Relationships is separate from reporting. Use By subject to see a person's helpers, or By helper to see the subjects that person supports.",
+    "A star marks the primary support helper. Other listed helpers are regular helpers.",
+    "Search by employee name and use the role or manager filters. In Support Relationships, you can also show only subjects with active helpers. Tap Reset filters to clear them.",
+    "Tap Details & history on a subject or helper to see active and closed support assignments, their dates, reasons and who made or closed them.",
+  ],
+  see: "A read-only view of reporting and support arrangements, kept clearly separate.",
+  mistakes: ["Treating a support helper as a reporting manager — they are different relationships.", "Trying to change assignments here. Use Support Assignments for support changes and Users → Edit for reporting managers."],
 };
 export const T_IMPORT: TaskGuide = {
   id: "bulk-import", title: "Import users or customers from a file", category: "administration", module: "employees",

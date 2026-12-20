@@ -101,6 +101,17 @@ describe("Support Relationships view", () => {
     expect(state.tables.filter((table) => table === "profiles")).toHaveLength(1);
   });
 
+  it("refreshes active support data when the view is reopened without waiting for the cache to expire", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = render(<QueryClientProvider client={client}><SupportRelationshipsView people={PEOPLE} /></QueryClientProvider>);
+    expect(await screen.findByRole("listitem", { name: "Asha Agent, Agent" })).toBeTruthy();
+    first.unmount();
+
+    render(<QueryClientProvider client={client}><SupportRelationshipsView people={PEOPLE} /></QueryClientProvider>);
+    expect(await screen.findByRole("listitem", { name: "Asha Agent, Agent" })).toBeTruthy();
+    expect(state.tables.filter((table) => table === "support_assignments")).toHaveLength(2);
+  });
+
   it("is read-only: filtering and switching views fetch once and offer no change action", async () => {
     mount(<SupportRelationshipsView people={PEOPLE} />);
     const asha = await screen.findByRole("listitem", { name: "Asha Agent, Agent" });
@@ -124,6 +135,18 @@ describe("Support Relationships view", () => {
     expect(state.tables).toEqual(["support_assignments"]);
     expect(state.rpc).toEqual([]);
     for (const name of [/add/i, /remove/i, /reassign/i, /make primary/i]) expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("keeps assignment history available from the By helper view", async () => {
+    mount(<SupportRelationshipsView people={PEOPLE} />);
+    expect(await screen.findByRole("listitem", { name: "Asha Agent, Agent" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "By helper" }));
+    const esha = screen.getByRole("listitem", { name: "Esha Employee, Employee" });
+    fireEvent.click(within(esha).getByRole("button", { name: /Details/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("region", { name: "Assignment history" })).toBeTruthy();
+    await waitFor(() => expect(state.rpc.map((call) => call.fn).sort()).toEqual(["wifs_support_active_subjects", "wifs_support_assignment_history"]));
+    expect(state.rpc.every((call) => call.args["_helper"] === "emp")).toBe(true);
   });
 
   it("shows active and closed history through the existing read functions only", async () => {
