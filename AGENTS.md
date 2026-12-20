@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Import architecture
+- Preserve the imported TanStack routes and role-checked operations; use this project’s Lovable Cloud clients and migration tools so the new project never reads the source database.
+- Original SQL is archived under `.lovable/import-source/migrations` for source integrity tests; executable history is owned by Lovable’s migration tools.

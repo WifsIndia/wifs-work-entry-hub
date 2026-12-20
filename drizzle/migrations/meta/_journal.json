@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797744830440,
+      "tag": "0000_wifs_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797744853428,
+      "tag": "0001_wifs_role_enums",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797744878660,
+      "tag": "0002_wifs_org_payroll",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797744902196,
+      "tag": "0003_wifs_cancelled_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797744930017,
+      "tag": "0004_wifs_business_attendance_meetings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797744966454,
+      "tag": "0005_wifs_company_manager",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797744994410,
+      "tag": "0006_wifs_partners_targets_support",
+      "breakpoints": true
+    }
+  ]
+}
