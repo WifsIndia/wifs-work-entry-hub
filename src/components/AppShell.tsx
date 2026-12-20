@@ -27,6 +27,7 @@ import {
   CircleHelp,
   Inbox,
   Handshake,
+  Network,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +47,7 @@ const I = {
   team: { to: "/team", label: "Team", icon: UsersRound },
   employees: { to: "/admin/employees", label: "Users", icon: Users },
   support: { to: "/admin/support-assignments", label: "Support Assignments", icon: Handshake },
+  hierarchy: { to: "/admin/org-hierarchy", label: "Organizational Hierarchy", icon: Network },
   customers: { to: "/customers", label: "Customers", icon: Users },
   leads: { to: "/leads", label: "Leads", icon: ListChecks },
   attendance: { to: "/attendance", label: "Attendance", icon: MapPin },
@@ -98,6 +100,7 @@ const NAV: NavEntry[] = [
   { item: I.team, module: "staff", roles: ["manager", "ado", "admin", "hr"] },
   { item: I.employees, module: "employees", roles: ["super_admin", "admin", "hr"] },
   { item: I.support, module: null, roles: ["super_admin", "admin"] },
+  { item: I.hierarchy, module: null, roles: ["super_admin", "admin"] },
   { item: I.customers, module: "customers" },
   { item: I.leads, module: "leads" },
   { item: I.targets, module: "targets" },

@@ -4,7 +4,11 @@
 
 Completed: Support Assignments added to the Admin/Super Admin menu at /admin/support-assignments, using the existing screen and existing support functions; multi-helper add, change primary, by-helper view and history by subject or helper added. Checked with the Super Admin account and read-only fixtures; real add/remove/transfer/primary changes not exercised because no ADO, Agent, Company Manager or helper accounts exist.
 
-Not started (by request): Organizational Hierarchy Tree, Task Permission Integration, clear-primary.
+## Phase 2: Organizational Reporting Hierarchy Tree
+
+Completed: read-only Organizational Hierarchy page at /admin/org-hierarchy for Admin and Super Admin, below Support Assignments in the menu; tree from profiles.manager_id (primary) and employee_managers (additional), with search, role and reporting-manager filters, expand/collapse and a details dialog. Checked with the Super Admin account and read-only fixtures; not yet seen with real multi-level data because only one account exists.
+
+Not started (by request): Support Relationships Visualization, Task Permission Integration, clear-primary.
 
 ## Focused role corrections
 

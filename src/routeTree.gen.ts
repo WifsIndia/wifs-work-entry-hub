@@ -34,6 +34,7 @@ import { Route as AuthenticatedTutorialsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedUsefulLinksRouteImport } from './routes/_authenticated/useful-links'
 import { Route as AuthenticatedWorkLogRouteImport } from './routes/_authenticated/work-log'
 import { Route as AuthenticatedAdminEmployeesRouteImport } from './routes/_authenticated/admin.employees'
+import { Route as AuthenticatedAdminOrgHierarchyRouteImport } from './routes/_authenticated/admin.org-hierarchy'
 import { Route as AuthenticatedAdminSupportAssignmentsRouteImport } from './routes/_authenticated/admin.support-assignments'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers.index'
 import { Route as AuthenticatedCustomersCustomerIdRouteImport } from './routes/_authenticated/customers.$customerId'
@@ -172,6 +173,12 @@ const AuthenticatedAdminEmployeesRoute =
     path: '/admin/employees',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminOrgHierarchyRoute =
+  AuthenticatedAdminOrgHierarchyRouteImport.update({
+    id: '/admin/org-hierarchy',
+    path: '/admin/org-hierarchy',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminSupportAssignmentsRoute =
   AuthenticatedAdminSupportAssignmentsRouteImport.update({
     id: '/admin/support-assignments',
@@ -250,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/useful-links': typeof AuthenticatedUsefulLinksRoute
   '/work-log': typeof AuthenticatedWorkLogRoute
   '/admin/employees': typeof AuthenticatedAdminEmployeesRoute
+  '/admin/org-hierarchy': typeof AuthenticatedAdminOrgHierarchyRoute
   '/admin/support-assignments': typeof AuthenticatedAdminSupportAssignmentsRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
@@ -282,6 +290,7 @@ export interface FileRoutesByTo {
   '/useful-links': typeof AuthenticatedUsefulLinksRoute
   '/work-log': typeof AuthenticatedWorkLogRoute
   '/admin/employees': typeof AuthenticatedAdminEmployeesRoute
+  '/admin/org-hierarchy': typeof AuthenticatedAdminOrgHierarchyRoute
   '/admin/support-assignments': typeof AuthenticatedAdminSupportAssignmentsRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
@@ -319,6 +328,7 @@ export interface FileRoutesById {
   '/_authenticated/useful-links': typeof AuthenticatedUsefulLinksRoute
   '/_authenticated/work-log': typeof AuthenticatedWorkLogRoute
   '/_authenticated/admin/employees': typeof AuthenticatedAdminEmployeesRoute
+  '/_authenticated/admin/org-hierarchy': typeof AuthenticatedAdminOrgHierarchyRoute
   '/_authenticated/admin/support-assignments': typeof AuthenticatedAdminSupportAssignmentsRoute
   '/_authenticated/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/_authenticated/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
@@ -356,6 +366,7 @@ export interface FileRouteTypes {
     | '/useful-links'
     | '/work-log'
     | '/admin/employees'
+    | '/admin/org-hierarchy'
     | '/admin/support-assignments'
     | '/customers/$customerId'
     | '/help/$guideId'
@@ -388,6 +399,7 @@ export interface FileRouteTypes {
     | '/useful-links'
     | '/work-log'
     | '/admin/employees'
+    | '/admin/org-hierarchy'
     | '/admin/support-assignments'
     | '/customers/$customerId'
     | '/help/$guideId'
@@ -424,6 +436,7 @@ export interface FileRouteTypes {
     | '/_authenticated/useful-links'
     | '/_authenticated/work-log'
     | '/_authenticated/admin/employees'
+    | '/_authenticated/admin/org-hierarchy'
     | '/_authenticated/admin/support-assignments'
     | '/_authenticated/customers/$customerId'
     | '/_authenticated/help/$guideId'
@@ -619,6 +632,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminEmployeesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/org-hierarchy': {
+      id: '/_authenticated/admin/org-hierarchy'
+      path: '/admin/org-hierarchy'
+      fullPath: '/admin/org-hierarchy'
+      preLoaderRoute: typeof AuthenticatedAdminOrgHierarchyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/support-assignments': {
       id: '/_authenticated/admin/support-assignments'
       path: '/admin/support-assignments'
@@ -750,6 +770,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsefulLinksRoute: typeof AuthenticatedUsefulLinksRoute
   AuthenticatedWorkLogRoute: typeof AuthenticatedWorkLogRoute
   AuthenticatedAdminEmployeesRoute: typeof AuthenticatedAdminEmployeesRoute
+  AuthenticatedAdminOrgHierarchyRoute: typeof AuthenticatedAdminOrgHierarchyRoute
   AuthenticatedAdminSupportAssignmentsRoute: typeof AuthenticatedAdminSupportAssignmentsRoute
   AuthenticatedSuperAdminSettingsRoute: typeof AuthenticatedSuperAdminSettingsRoute
   AuthenticatedAdminSettingsOfficeLocationRoute: typeof AuthenticatedAdminSettingsOfficeLocationRoute
@@ -777,6 +798,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsefulLinksRoute: AuthenticatedUsefulLinksRoute,
   AuthenticatedWorkLogRoute: AuthenticatedWorkLogRoute,
   AuthenticatedAdminEmployeesRoute: AuthenticatedAdminEmployeesRoute,
+  AuthenticatedAdminOrgHierarchyRoute: AuthenticatedAdminOrgHierarchyRoute,
   AuthenticatedAdminSupportAssignmentsRoute:
     AuthenticatedAdminSupportAssignmentsRoute,
   AuthenticatedSuperAdminSettingsRoute: AuthenticatedSuperAdminSettingsRoute,
