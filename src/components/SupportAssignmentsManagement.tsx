@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Plus, RefreshCw, UserRoundMinus } from "lucide-react";
+import { History, Plus, RefreshCw, Star, UserRoundMinus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -9,13 +9,12 @@ import type { EmpRow } from "@/components/EmployeeEditDialog";
 import { isSupportHelperRole, isSupportSubjectRole, SUPPORT_SUBJECT_ROLES } from "@/lib/support-assignment-plan";
 import { orderUsers } from "@/lib/user-order";
 import { ROLE_LABELS } from "@/lib/employment";
-import { Empty, Loading } from "@/components/AppShell";
+import { Empty, Loading, StatusPill } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SearchSelect } from "@/components/ui/search-select";
-import { Switch } from "@/components/ui/switch";
+import { MultiSearchSelect, SearchSelect } from "@/components/ui/search-select";
 import {
   Dialog,
   DialogContent,
@@ -31,8 +30,11 @@ type ActionState =
   | { kind: "add"; subject: EmpRow }
   | { kind: "remove"; subject: EmpRow; assignment: ActiveAssignmentRow }
   | { kind: "reassign"; subject: EmpRow; assignment: ActiveAssignmentRow }
-  | { kind: "history"; subject: EmpRow }
+  | { kind: "primary"; subject: EmpRow; assignment: ActiveAssignmentRow }
+  | { kind: "history"; scope: HistoryScope }
   | null;
+type HistoryScope = { by: "subject" | "helper"; person: EmpRow };
+type ViewMode = "subject" | "helper";
 
 function displayRole(role: AppRole): string {
   return role === "manager" ? "WIFS Manager" : ROLE_LABELS[role];
@@ -69,6 +71,7 @@ export function SupportAssignmentsManagement({ people, canEdit }: { people: EmpR
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [action, setAction] = useState<ActionState>(null);
+  const [view, setView] = useState<ViewMode>("subject");
   const roleMap = useMemo(() => new Map(people.map((person) => [person.id, person.role])), [people]);
 
   const assignments = useQuery({
@@ -121,6 +124,25 @@ export function SupportAssignmentsManagement({ people, canEdit }: { people: EmpR
       .sort((a, b) => a.full_name.localeCompare(b.full_name, undefined, { sensitivity: "base" }));
   }, [assignmentGroups, people, roleFilter, search]);
 
+  const helpers = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const bySupporter = new Map<string, ActiveAssignmentRow[]>();
+    for (const assignment of assignments.data ?? []) {
+      const group = bySupporter.get(assignment.helper_id) ?? [];
+      group.push(assignment);
+      bySupporter.set(assignment.helper_id, group);
+    }
+    return people
+      .filter((person) => bySupporter.has(person.id))
+      .map((person) => ({ person, supported: bySupporter.get(person.id) ?? [] }))
+      .filter(({ person, supported }) => {
+        if (!needle) return true;
+        const subjectNames = supported.map((assignment) => displayName(people, assignment.subject_id)).join(" ");
+        return `${person.full_name} ${person.email} ${displayRole(person.role)} ${subjectNames}`.toLowerCase().includes(needle);
+      })
+      .sort((a, b) => a.person.full_name.localeCompare(b.person.full_name, undefined, { sensitivity: "base" }));
+  }, [assignments.data, people, search]);
+
   const onSaved = async () => {
     setAction(null);
     await queryClient.invalidateQueries({ queryKey: ["support-assignment-management-active"] });
@@ -132,17 +154,65 @@ export function SupportAssignmentsManagement({ people, canEdit }: { people: EmpR
   return (
     <section className="space-y-4" aria-label="Support Assignments">
       {!canEdit && <p className="text-sm text-muted-foreground">You can view assignments here; only Admin or Super Admin can change them.</p>}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="View assignments">
+        <Button size="sm" variant={view === "subject" ? "default" : "outline"} aria-pressed={view === "subject"} onClick={() => setView("subject")}>By subject</Button>
+        <Button size="sm" variant={view === "helper" ? "default" : "outline"} aria-pressed={view === "helper"} onClick={() => setView("helper")}>By helper</Button>
+      </div>
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_15rem]">
         <Input aria-label="Search support assignments" placeholder="Search subjects or helpers" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <SearchSelect
-          aria-label="Filter by subject role"
-          noneLabel="All subject roles"
-          value={roleFilter}
-          onChange={setRoleFilter}
-          options={SUPPORT_SUBJECT_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
-        />
+        {view === "subject" && (
+          <SearchSelect
+            aria-label="Filter by subject role"
+            noneLabel="All subject roles"
+            value={roleFilter}
+            onChange={setRoleFilter}
+            options={SUPPORT_SUBJECT_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+          />
+        )}
       </div>
-      {subjects.length === 0 ? <Empty>No matching support subjects.</Empty> : (
+      {view === "helper" ? (
+        helpers.length === 0 ? <Empty>No helpers with active support assignments.</Empty> : (
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <table className="w-full text-sm">
+              <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th scope="col" className="p-3">Helper</th>
+                  <th scope="col" className="p-3">Supported subjects</th>
+                  <th scope="col" className="p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {helpers.map(({ person, supported }) => (
+                  <tr key={person.id}>
+                    <td className="min-w-40 p-3 align-top">
+                      <p className="font-medium">{person.full_name || person.email}</p>
+                      <p className="text-xs text-muted-foreground">{displayRole(person.role)}</p>
+                    </td>
+                    <td className="min-w-72 p-3 align-top">
+                      <ul className="space-y-2">
+                        {supported.map((assignment) => {
+                          const subjectRole = roleMap.get(assignment.subject_id);
+                          return (
+                            <li key={assignment.id} className="flex min-w-0 flex-wrap items-center gap-2">
+                              <span className="font-medium">{displayName(people, assignment.subject_id)}</span>
+                              <span className="text-xs text-muted-foreground">{subjectRole ? displayRole(subjectRole) : "Role unavailable"}</span>
+                              {assignment.is_primary && <span className="inline-flex rounded-sm bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">Primary</span>}
+                              <StatusPill status="ACTIVE" />
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </td>
+                    <td className="p-3 align-top">
+                      <Button size="sm" variant="outline" onClick={() => setAction({ kind: "history", scope: { by: "helper", person } })}><History /> History</Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : subjects.length === 0 ? <Empty>No matching support subjects.</Empty> : (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
@@ -173,9 +243,15 @@ export function SupportAssignmentsManagement({ people, canEdit }: { people: EmpR
                                   <span className="font-medium">{helper?.full_name ?? "User not available"}</span>
                                   <span className="ml-2 text-xs text-muted-foreground">{helperRole ? displayRole(helperRole) : "Role unavailable"}</span>
                                   {assignment.is_primary && <span className="ml-2 inline-flex rounded-sm bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">Primary</span>}
+                                  <span className="ml-2"><StatusPill status="ACTIVE" /></span>
                                 </span>
                                 {canEdit && (
                                   <span className="flex flex-wrap gap-1">
+                                    {!assignment.is_primary && (
+                                      <Button size="sm" variant="outline" onClick={() => setAction({ kind: "primary", subject, assignment })}>
+                                        <Star /> Make primary
+                                      </Button>
+                                    )}
                                     <Button size="sm" variant="outline" onClick={() => setAction({ kind: "reassign", subject, assignment })}>
                                       <RefreshCw /> Reassign
                                     </Button>
@@ -192,8 +268,8 @@ export function SupportAssignmentsManagement({ people, canEdit }: { people: EmpR
                     </td>
                     <td className="p-3 align-top">
                       <div className="flex flex-wrap gap-2">
-                        {canEdit && <Button size="sm" onClick={() => setAction({ kind: "add", subject })}><Plus /> Add helper</Button>}
-                        <Button size="sm" variant="outline" onClick={() => setAction({ kind: "history", subject })}><History /> History</Button>
+                        {canEdit && <Button size="sm" onClick={() => setAction({ kind: "add", subject })}><Plus /> Add helpers</Button>}
+                        <Button size="sm" variant="outline" onClick={() => setAction({ kind: "history", scope: { by: "subject", person: subject } })}><History /> History</Button>
                       </div>
                     </td>
                   </tr>
@@ -203,51 +279,108 @@ export function SupportAssignmentsManagement({ people, canEdit }: { people: EmpR
           </table>
         </div>
       )}
-      {action?.kind === "add" && <AddHelperDialog subject={action.subject} people={people} onClose={() => setAction(null)} onSaved={onSaved} />}
+      {action?.kind === "add" && <AddHelperDialog subject={action.subject} people={people} activeHelperIds={(assignmentGroups.get(action.subject.id) ?? []).map((assignment) => assignment.helper_id)} onClose={() => setAction(null)} onSaved={onSaved} />}
       {action?.kind === "remove" && <RemoveHelperDialog subject={action.subject} assignment={action.assignment} people={people} onClose={() => setAction(null)} onSaved={onSaved} />}
       {action?.kind === "reassign" && <ReassignHelperDialog subject={action.subject} assignment={action.assignment} people={people} activeHelperIds={(assignmentGroups.get(action.subject.id) ?? []).map((assignment) => assignment.helper_id)} onClose={() => setAction(null)} onSaved={onSaved} />}
-      {action?.kind === "history" && <AssignmentHistoryDialog subject={action.subject} people={people} onClose={() => setAction(null)} />}
+      {action?.kind === "primary" && <ChangePrimaryDialog subject={action.subject} assignment={action.assignment} people={people} currentPrimaryId={(assignmentGroups.get(action.subject.id) ?? []).find((assignment) => assignment.is_primary)?.helper_id ?? null} onClose={() => setAction(null)} onSaved={onSaved} />}
+      {action?.kind === "history" && <AssignmentHistoryDialog scope={action.scope} people={people} onClose={() => setAction(null)} />}
     </section>
   );
 }
 
-function AddHelperDialog({ subject, people, onClose, onSaved }: { subject: EmpRow; people: EmpRow[]; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [helperId, setHelperId] = useState("");
-  const [primary, setPrimary] = useState(false);
+function AddHelperDialog({ subject, people, activeHelperIds, onClose, onSaved }: { subject: EmpRow; people: EmpRow[]; activeHelperIds: string[]; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [helperIds, setHelperIds] = useState<string[]>([]);
+  const [primaryId, setPrimaryId] = useState("");
   const [reason, setReason] = useState("");
-  const options = helperOptions(people, subject.id);
+  const [saving, setSaving] = useState(false);
+  const options = helperOptions(people, subject.id, activeHelperIds);
+  const primaryChoice = helperIds.includes(primaryId) ? primaryId : "";
   const submit = async () => {
-    const { error } = await supabase.rpc("wifs_support_add_helper", {
-      _subject: subject.id, _helper: helperId, _reason: reason.trim(), _is_primary: primary,
-    });
-    if (error) {
-      toast.error(assignmentError(error.message));
-      return;
+    setSaving(true);
+    let added = 0;
+    // Regular helpers first, the chosen primary last, each through the existing history-preserving function.
+    const ordered = [...helperIds.filter((id) => id !== primaryChoice), ...(primaryChoice ? [primaryChoice] : [])];
+    for (const helperId of ordered) {
+      const { error } = await supabase.rpc("wifs_support_add_helper", {
+        _subject: subject.id, _helper: helperId, _reason: reason.trim(), _is_primary: helperId === primaryChoice,
+      });
+      if (error) {
+        toast.error(added > 0
+          ? `${added} of ${ordered.length} helpers were added. ${displayName(people, helperId)} was not: ${assignmentError(error.message)}`
+          : assignmentError(error.message));
+        setSaving(false);
+        if (added > 0) await onSaved();
+        return;
+      }
+      added += 1;
     }
-    toast.success("Support helper added");
+    toast.success(added === 1 ? "Support helper added" : `${added} support helpers added`);
     await onSaved();
   };
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add support helper</DialogTitle>
+          <DialogTitle>Add support helpers</DialogTitle>
           <DialogDescription>For {subject.full_name || subject.email} · {displayRole(subject.role)}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-2">
-            <Label>Helper</Label>
-            <SearchSelect aria-label="Support helper" noneLabel="Choose a helper" value={helperId} onChange={setHelperId} options={options} />
+            <Label>Helpers</Label>
+            <MultiSearchSelect aria-label="Support helpers" placeholder="Choose one or more helpers" value={helperIds} onChange={setHelperIds} options={options} />
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="support-helper-primary">Make this the primary helper</Label>
-            <Switch id="support-helper-primary" checked={primary} onCheckedChange={setPrimary} />
+          <div className="space-y-2">
+            <Label>Primary helper (optional)</Label>
+            <SearchSelect
+              aria-label="Primary support helper"
+              noneLabel="No change to primary helper"
+              value={primaryChoice}
+              onChange={setPrimaryId}
+              options={options.filter((option) => helperIds.includes(option.value))}
+            />
+            <p className="text-xs text-muted-foreground">If you choose one, the current primary helper stays active as a regular helper.</p>
           </div>
           <ReasonInput value={reason} onChange={setReason} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={!helperId || !reason.trim()}>Add helper</Button>
+          <Button onClick={submit} disabled={saving || helperIds.length === 0 || !reason.trim()}>{helperIds.length > 1 ? "Add helpers" : "Add helper"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ChangePrimaryDialog({ subject, assignment, people, currentPrimaryId, onClose, onSaved }: { subject: EmpRow; assignment: ActiveAssignmentRow; people: EmpRow[]; currentPrimaryId: string | null; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const submit = async () => {
+    setSaving(true);
+    const { error } = await supabase.rpc("wifs_support_change_primary", {
+      _subject: subject.id, _helper: assignment.helper_id, _reason: reason.trim(),
+    });
+    if (error) {
+      toast.error(assignmentError(error.message));
+      setSaving(false);
+      return;
+    }
+    toast.success("Primary helper changed");
+    await onSaved();
+  };
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Change primary helper</DialogTitle>
+          <DialogDescription>
+            {displayName(people, assignment.helper_id)} will become the primary helper for {subject.full_name || subject.email}.
+            {currentPrimaryId ? ` ${displayName(people, currentPrimaryId)} stays active as a regular helper.` : ""}
+          </DialogDescription>
+        </DialogHeader>
+        <ReasonInput value={reason} onChange={setReason} />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={submit} disabled={saving || !reason.trim()}>Make primary</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -323,13 +456,14 @@ function ReassignHelperDialog({ subject, assignment, people, activeHelperIds, on
   );
 }
 
-function AssignmentHistoryDialog({ subject, people, onClose }: { subject: EmpRow; people: EmpRow[]; onClose: () => void }) {
+function AssignmentHistoryDialog({ scope, people, onClose }: { scope: HistoryScope; people: EmpRow[]; onClose: () => void }) {
+  const { person } = scope;
   const [limit, setLimit] = useState(100);
   const history = useQuery({
-    queryKey: ["support-assignment-history", subject.id, limit],
+    queryKey: ["support-assignment-history", scope.by, person.id, limit],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("wifs_support_assignment_history", {
-        _subject: subject.id, _limit: limit, _offset: 0,
+        ...(scope.by === "subject" ? { _subject: person.id } : { _helper: person.id }), _limit: limit, _offset: 0,
       });
       if (error) throw error;
       return data ?? [];
@@ -337,16 +471,22 @@ function AssignmentHistoryDialog({ subject, people, onClose }: { subject: EmpRow
   });
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Support assignment history</DialogTitle>
-          <DialogDescription>{subject.full_name || subject.email} · {displayRole(subject.role)}</DialogDescription>
+          <DialogDescription>{scope.by === "subject" ? "Helpers assigned to" : "Subjects supported by"} {person.full_name || person.email} · {displayRole(person.role)}</DialogDescription>
         </DialogHeader>
         {history.isLoading ? <Loading /> : history.isError ? <p role="alert" className="text-sm text-destructive">Assignment history could not be loaded.</p> : history.data?.length ? (
           <ol className="space-y-3">
             {history.data.map((entry) => (
               <li key={entry.id} className="border-l-2 border-border pl-3 text-sm">
-                <p className="font-medium">{displayName(people, entry.helper_id)} · {entry.is_primary ? "Primary" : "Additional"}</p>
+                <p className="font-medium">
+                  Subject: {displayName(people, entry.subject_id)} · Helper: {displayName(people, entry.helper_id)}
+                </p>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>{entry.is_primary ? "Primary helper" : "Regular helper"}</span>
+                  <StatusPill status={entry.end_date ? "CLOSED" : "ACTIVE"} />
+                </p>
                 <p className="text-xs text-muted-foreground">{entry.start_date} – {entry.end_date ?? "Current"}</p>
                 <p>{entry.reason}</p>
                 <p className="text-xs text-muted-foreground">Added {new Date(entry.created_at).toLocaleString()} by {displayName(people, entry.created_by)}</p>
