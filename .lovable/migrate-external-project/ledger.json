@@ -4,16 +4,16 @@
     {
       "capability": "code",
       "source": "ZIP source",
-      "outcome": "import",
-      "status": "in_progress",
-      "next_action": "Verify imported routes and tests"
+      "outcome": "Imported original portal; 80 tests passed; main routes exercised in browser",
+      "status": "verified",
+      "next_action": ""
     },
     {
       "capability": "schema",
       "source": "51 SQL migrations",
-      "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Apply schema to Lovable Cloud"
+      "outcome": "All 51 source migrations applied in dependency-ordered batches; 51 public tables have RLS",
+      "status": "verified",
+      "next_action": ""
     },
     {
       "capability": "records",
@@ -32,14 +32,14 @@
     {
       "capability": "authorization",
       "source": "RLS and role-checked server functions",
-      "outcome": "preserve",
-      "status": "in_progress",
-      "next_action": "Verify access boundaries"
+      "outcome": "Source RLS preserved; signed-out routes and logout exercised",
+      "status": "partially_verified",
+      "next_action": "Verify original roles and cross-user privacy after user exports"
     },
     {
       "capability": "uploaded file bytes",
       "source": "Documents storage; no files in ZIP",
-      "outcome": "preserve",
+      "outcome": "Private documents bucket and source policies restored; existing file bytes absent",
       "status": "pending",
       "next_action": "Provide existing storage files"
     },
@@ -60,9 +60,9 @@
     {
       "capability": "callbacks",
       "source": "Password recovery route",
-      "outcome": "preserve",
-      "status": "in_progress",
-      "next_action": "Verify public recovery page"
+      "outcome": "Public reset-password page preserved and rendered",
+      "status": "partially_verified",
+      "next_action": "Exercise emailed recovery link with an imported user"
     },
     {
       "capability": "webhooks",
@@ -74,9 +74,9 @@
     {
       "capability": "schedules",
       "source": "Daily lead follow-up SQL cron",
-      "outcome": "preserve",
-      "status": "in_progress",
-      "next_action": "Verify scheduled job"
+      "outcome": "Original daily SQL-only reminder schedule applied; cron internals unavailable to inspection tools",
+      "status": "configured",
+      "next_action": "Verify reminder delivery after existing lead records are imported"
     },
     {
       "capability": "secrets",
@@ -95,9 +95,15 @@
     {
       "capability": "verification",
       "source": "Source tests and browser checks",
-      "outcome": "verify",
-      "status": "in_progress",
-      "next_action": "Run tests and preview checks"
+      "outcome": "Build OK; 80 tests passed; public pages, 21 main signed-in routes, work-entry CRUD and cleanup, signed-out gates, logout, and mobile landing checked using temporary test user",
+      "status": "partially_verified",
+      "next_action": "Imported-user verification, original-record access, cross-user isolation, and scheduled reminder delivery require exports"
     }
-  ]
+  ],
+  "handoff": {
+    "ready": "Code migration complete; original portal is running in the new project.",
+    "still_needed": "CSV/JSON application records, original user IDs and emails, existing document files, original-user verification and password setup, and publication.",
+    "preview_url": "https://id-preview--c6eee543-0fa1-44fa-a5e8-ba0507de9b4a.lovable.app",
+    "credential_handling": "Source .env and imported platform metadata were excluded; generated target Cloud configuration retained."
+  }
 }
