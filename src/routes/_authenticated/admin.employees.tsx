@@ -69,10 +69,11 @@ function Page() {
         supabase.from("employee_managers").select("employee_id, manager_id"),
       ]);
       const roleOf = new Map<string, AppRole>();
-      const order = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee"];
+      const order: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee", "company_manager"];
       for (const x of (r.data ?? []) as { user_id: string; role: AppRole }[]) {
         const cur = roleOf.get(x.user_id);
-        if (!cur || order.indexOf(x.role) < order.indexOf(cur)) roleOf.set(x.user_id, x.role);
+        const rank = order.indexOf(x.role);
+        if (rank >= 0 && (!cur || rank < order.indexOf(cur))) roleOf.set(x.user_id, x.role);
       }
       return {
         people: ((p.data ?? []) as Row[]).map((x) => ({ ...x, role: roleOf.get(x.id) ?? ("employee" as AppRole) })),
@@ -114,7 +115,7 @@ function Page() {
                   <td className="p-3"><p className="font-medium">{p.full_name || "—"}</p><p className="text-xs text-muted-foreground">{p.username ? `@${p.username} · ` : ""}{p.email}</p></td>
                   <td className="p-3">{p.employee_code ?? "—"}</td>
                   <td className="p-3">{deptName(p.department_id)}</td>
-                  <td className="p-3 capitalize">{p.role}</td>
+                  <td className="p-3">{ROLE_LABELS[p.role]}</td>
                   <td className="p-3"><StatusPill status={p.status} /></td>
                   <td className="p-3 text-right"><div className="flex justify-end gap-1 whitespace-nowrap">
                     <Button size="sm" variant="ghost" onClick={() => setViewing(p)}>View profile</Button>

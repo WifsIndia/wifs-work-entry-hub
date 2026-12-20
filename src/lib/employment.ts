@@ -18,13 +18,13 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: "Super Admin",
   admin: "Admin",
   hr: "HR",
-  manager: "Manager",
+  manager: "WIFS Manager",
   ado: "ADO",
   agent: "Agent",
   employee: "Employee",
   company_manager: "Company Manager",
 };
-export const ALL_ROLES: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee"];
+export const ALL_ROLES: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee", "company_manager"];
 export const roleOptions = (list: AppRole[] = ALL_ROLES) => list.map((r) => ({ value: r, label: ROLE_LABELS[r] }));
 
 /** Minimum password length accepted by the sign-in service. */
