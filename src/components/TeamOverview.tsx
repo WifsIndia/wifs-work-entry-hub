@@ -100,12 +100,12 @@ export function TeamOverview({
   const checkedOut = present - working;
   const total = ids.length;
   const onLeave = (s.onLeave ?? []).filter((id) => !s.att.some((a) => a.employee_id === id)).length;
-  const byStatus = ["NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"].map((st) => ({
+  const byStatus = ["NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED", "AWAITING_RESPONSE"].map((st) => ({
     st,
     n: s.tasks.filter((t) => t.status === st).length,
   }));
   const completed = byStatus[3]!.n;
-  const active = byStatus[0]!.n + byStatus[1]!.n + byStatus[2]!.n;
+  const active = byStatus[0]!.n + byStatus[1]!.n + byStatus[2]!.n + byStatus[5]!.n;
   const stLabel = (st: string) => (st === "NOT_STARTED" ? "pending" : st.replace("_", " ").toLowerCase());
 
   return (

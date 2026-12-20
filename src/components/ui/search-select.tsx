@@ -5,16 +5,18 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useUserRoles, orderUsers, ROLE_NAMES } from "@/lib/user-order";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
-export type SelectOption = { value: string; label: string; hint?: string };
+/** `pinned` keeps an option at the top of the list, above the role ordering. */
+export type SelectOption = { value: string; label: string; hint?: string; pinned?: boolean };
 
 /** When `byRole` is set, options are user IDs: sort by role hierarchy then name, and show the role. */
 function useRoleOrdered(options: SelectOption[], byRole: boolean | undefined): SelectOption[] {
   const roles = useUserRoles(!!byRole).data;
   if (!byRole || !roles) return options;
-  return orderUsers(options, roles, (o) => o.value, (o) => o.label).map((o) => {
+  const ordered = orderUsers(options, roles, (o) => o.value, (o) => o.label).map((o) => {
     const role = roles[o.value];
     return role ? { ...o, hint: o.hint ? `${ROLE_NAMES[role]} · ${o.hint}` : ROLE_NAMES[role] } : o;
   });
+  return [...ordered.filter((o) => o.pinned), ...ordered.filter((o) => !o.pinned)];
 }
 /** Value used for an "Other" choice; callers show their own text field and never save it as a record ID. */
 export const OTHER = "__other";

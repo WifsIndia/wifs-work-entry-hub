@@ -26,7 +26,7 @@ const REPORTS: { key: ReportKey; label: string; module: string; statuses: string
   { key: "attendance", label: "Attendance", module: "attendance", statuses: ["checked_in", "checked_out"] },
   { key: "leave", label: "Leave", module: "leave", statuses: ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] },
   { key: "payroll", label: "Payroll", module: "payroll", statuses: ["draft", "finalized"] },
-  { key: "tasks", label: "Tasks", module: "tasks", statuses: ["NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"] },
+  { key: "tasks", label: "Tasks", module: "tasks", statuses: ["NOT_STARTED", "IN_PROGRESS", "AWAITING_RESPONSE", "ON_HOLD", "COMPLETED", "CANCELLED"] },
   { key: "work", label: "Daily work", module: "work_logs", statuses: ["IN_PROGRESS", "COMPLETED", "BLOCKED"] },
 ];
 

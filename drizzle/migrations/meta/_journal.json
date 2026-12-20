@@ -57,6 +57,13 @@
       "when": 1797784389302,
       "tag": "0007_task_support_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797787140654,
+      "tag": "0008_attendance_sessions_and_awaiting_response",
+      "breakpoints": true
     }
   ]
 }

@@ -370,7 +370,7 @@ export function StatusPill({ status }: { status: string }) {
   };
   const tone = stageTone[s]
     ?? (["APPROVED", "COMPLETED", "CHECKED_OUT", "ACTIVE"].includes(s) ? "bg-success/10 text-success border-success/25"
-      : ["PENDING", "ON_HOLD", "HIGH", "URGENT", "OVERDUE"].includes(s) ? "bg-warning/15 text-warning-foreground border-warning/30"
+      : ["PENDING", "ON_HOLD", "AWAITING_RESPONSE", "HIGH", "URGENT", "OVERDUE"].includes(s) ? "bg-warning/15 text-warning-foreground border-warning/30"
         : ["REJECTED", "FAILED", "ERROR"].includes(s) ? "bg-destructive/10 text-destructive border-destructive/25"
           : ["IN_PROGRESS", "NOT_STARTED"].includes(s) ? "bg-tasks/10 text-tasks border-tasks/25"
             : ["CHECKED_IN", "ABSENT"].includes(s) ? "bg-people/10 text-people border-people/25"

@@ -56,7 +56,8 @@ function locationFeedback(loc: AttendanceLocation): Feedback {
   const accuracy = loc.accuracy === null ? "" : ` Location accuracy: ±${Math.round(loc.accuracy)} m.`;
   let text = friendlyError(loc.code);
   if (loc.code === "OK") {
-    text = loc.accuracy === null ? "Attendance recorded. GPS is not required by your organization's settings."
+    text = loc.accuracy === null
+      ? (loc.office === null ? "Attendance recorded. No office location is assigned to you, so no location check was needed." : "Attendance recorded. GPS is not required by your organization's settings.")
       : `Your location passed the office and GPS accuracy checks${place}${distance}.${accuracy}`;
   } else if (loc.code === "POOR_ACCURACY") {
     text = `Your reported location is near an authorized office${place}${distance}, but GPS accuracy is insufficient.${accuracy} Accuracy must be ±${loc.max_accuracy} m or better. Move near a window or outdoors and try again.`;
@@ -181,7 +182,7 @@ export function AttendanceCard() {
           {feedback && !readError && <p role={feedback.tone === "success" ? "status" : "alert"} className={`mt-3 flex items-start gap-2 rounded-md p-3 text-sm ${feedback.tone === "success" ? "bg-success/10 text-success" : feedback.tone === "warning" ? "bg-warning/15 text-foreground" : "bg-destructive/10 text-destructive"}`}>
             {feedback.tone === "success" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />}<span>{feedback.text}</span>
           </p>}
-          <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground"><MapPin className="mt-0.5 size-3.5 shrink-0" />Your location is read only when you tap Check In or Check Out. Please allow location access when your browser asks.</p>
+          {rules.data?.gpsRequired !== false && <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground"><MapPin className="mt-0.5 size-3.5 shrink-0" />Your location is read only when you tap Check In or Check Out. Please allow location access when your browser asks.</p>}
         </>
       )}
     </div>

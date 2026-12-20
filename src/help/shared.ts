@@ -316,8 +316,8 @@ export const T_LEAD_OPTIONS: TaskGuide = {
 export const T_CORRECT_ATTENDANCE: TaskGuide = {
   id: "correct-attendance", title: "Correct a user's attendance", category: "attendance", module: "attendance",
   where: "Menu → Attendance → Manage Employee Attendance", to: "/attendance", before: ["Only Admin and Super Admin can correct attendance.", "Check the actual times and why they need changing."],
-  steps: ["Open Attendance and tap Manage Employee Attendance beside the page title.", "Search for the User and choose Attendance date.", "If several sessions are shown, select the right Attendance session.", "Change Check-in time, Check-out time and the dates. Use the following date for an overnight check-out.", "Fill Correction reason (required).", "Tap Save Changes.", "Read Correction history below the editor."],
-  see: "The existing record is updated, or a missing record is added. The reason and before-and-after times are recorded.", mistakes: ["Making check-out earlier than check-in.", "Adding another record when an existing session needs correcting."],
+  steps: ["Open Attendance and tap Manage Employee Attendance beside the page title.", "Search for the User and choose Attendance date.", "Each session of the day has its own Check-in time and Check-out time. Change the session that is wrong, or tap Add session for another one. Use the following date for an overnight check-out.", "Fill Correction reason (required).", "Tap Save Changes.", "Read Correction history below the editor."],
+  see: "The existing record is updated, or a missing record is added. The reason and before-and-after times are recorded.", mistakes: ["Making check-out earlier than check-in.", "Adding another session when an existing session needs correcting."],
   callouts: [{ kind: "warning", text: "Finalized payroll may need review after an attendance correction. Super Admin must reopen and recalculate it when warned." }],
 };
 export const T_ANNOUNCEMENTS: TaskGuide = {

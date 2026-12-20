@@ -9,7 +9,6 @@ import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 import { usePermission } from "@/lib/permissions";
 import { pageHead } from "@/lib/meta";
-import { todayISO } from "@/lib/format";
 import { formatDate } from "@/lib/format";
 import { Empty, Loading, PageHeader, StatusPill } from "@/components/AppShell";
 import { useScopedPeople } from "@/components/TeamOverview";
@@ -22,7 +21,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/settings/shared";
 import { MultiSearchSelect, OTHER, SearchSelect } from "@/components/ui/search-select";
-import { TASK_TYPES, taskCompanyLabel, taskTypeLabel } from "@/lib/tasks";
+import { TASK_QUICK_FILTERS, TASK_STATUSES, TASK_TYPES, localDateISO, matchesQuickFilter, quickFilterCounts, taskCompanyLabel, taskTypeLabel, type TaskQuickFilter } from "@/lib/tasks";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/tasks")({
@@ -32,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/tasks")({
 
 type TaskStatus = Database["public"]["Enums"]["task_status"];
 type TaskPriority = Database["public"]["Enums"]["task_priority"];
-const STATUSES: TaskStatus[] = ["NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"];
+const STATUSES: TaskStatus[] = [...TASK_STATUSES];
 const PRIORITIES: TaskPriority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 const label = (s: string) =>
   s === "NOT_STARTED" ? "Pending" : s.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
@@ -87,12 +86,13 @@ function TasksPage() {
   const access = taskManageAccess({ roleManage: hasRole("admin", "manager", "ado") && perm.create, canCreate: perm.create, support: supportPeople.data ?? [] });
   const canManage = access.canManage;
   const [filter, setFilter] = useState<"ALL" | TaskStatus>("ALL");
+  const [quick, setQuick] = useState<TaskQuickFilter>("ALL");
   const [mineOnly, setMineOnly] = useState(!canManage);
   const [editing, setEditing] = useState<TaskRow | "new" | null>(null);
   const [viewing, setViewing] = useState<TaskRow | null>(null);
   const [emp, setEmp] = useState("");
   const canFilterEmp = hasRole("admin", "hr", "manager");
-  const today = todayISO();
+  const today = localDateISO();
 
   const { data: rawTasks, isLoading } = useQuery({
     queryKey: ["tasks", user?.id, mineOnly],
@@ -116,7 +116,10 @@ function TasksPage() {
   const isOverdue = (t: TaskRow) => !!t.due_date && t.due_date < today && isOpen(t);
   // Employees come from tasks the viewer can already see, so the list stays inside their permitted scope.
   const assignees = Array.from(new Map((data ?? []).flatMap((t) => [[t.assignee_id, t.assignee?.full_name ?? "—"] as [string, string], ...(t.task_assignees ?? []).map((a) => [a.user_id, a.profile?.full_name ?? "—"] as [string, string])])).entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  const rows = (data ?? []).filter((t) => (filter === "ALL" || t.status === filter) && (!emp || assigneeIds(t).includes(emp)));
+  // Quick filters narrow what the status and employee filters already leave, and their counts follow those filters.
+  const filtered = (data ?? []).filter((t) => (filter === "ALL" || t.status === filter) && (!emp || assigneeIds(t).includes(emp)));
+  const quickCounts = quickFilterCounts(filtered, today);
+  const rows = filtered.filter((t) => matchesQuickFilter(t, quick, today));
   const overdueCount = rows.filter(isOverdue).length;
 
   return (
@@ -132,7 +135,15 @@ function TasksPage() {
           )
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Quick filters">
+        {TASK_QUICK_FILTERS.map(([key, text]) => (
+          <Button key={key} size="sm" variant={quick === key ? "default" : "outline"} aria-pressed={quick === key} onClick={() => setQuick(key)}>
+            {text}
+            <span className={`rounded-full px-1.5 text-xs font-semibold ${quick === key ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground"}`}>{quickCounts[key]}</span>
+          </Button>
+        ))}
+      </div>
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Status filters">
         {(["ALL", ...STATUSES] as const).map((s) => (
           <Button key={s} size="sm" variant={filter === s ? "default" : "outline"} onClick={() => setFilter(s)}>
             {s === "ALL" ? "All" : label(s)}
@@ -214,7 +225,9 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
   const qc = useQueryClient();
   const people = useScopedPeople(hasRole("admin") ? "all" : "team");
   const supportPeople = useTaskSupportPeople();
-  const assignable = assignableOptions(people.data ?? [], supportPeople.data ?? []);
+  const others = assignableOptions(people.data ?? [], supportPeople.data ?? []).filter((p) => p.value !== user?.id);
+  // "Self" is offered to the roles the task rules already allow to assign a task to themselves.
+  const assignable = user && hasRole("admin") ? [{ value: user.id, label: "Self", pinned: true }, ...others] : others;
   const companies = useQuery({
     queryKey: ["task-companies"],
     queryFn: async () => (await supabase.from("companies").select("id, name").eq("active", true).order("name")).data ?? [],

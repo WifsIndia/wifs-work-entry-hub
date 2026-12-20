@@ -3085,6 +3085,10 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
         }[]
       }
+      wifs_attendance_office_assigned: {
+        Args: { _uid: string }
+        Returns: boolean
+      }
       wifs_audience_ok: {
         Args: {
           _all_companies: boolean
@@ -3409,6 +3413,7 @@ export type Database = {
       task_status:
         | "NOT_STARTED"
         | "IN_PROGRESS"
+        | "AWAITING_RESPONSE"
         | "ON_HOLD"
         | "COMPLETED"
         | "CANCELLED"
@@ -3557,6 +3562,7 @@ export const Constants = {
       task_status: [
         "NOT_STARTED",
         "IN_PROGRESS",
+        "AWAITING_RESPONSE",
         "ON_HOLD",
         "COMPLETED",
         "CANCELLED",

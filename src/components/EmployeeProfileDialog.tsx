@@ -64,7 +64,7 @@ export function EmployeeProfileDialog({ row, deptName, managerName, onClose }: {
         docs: docs.data as { id: string; name: string; size_bytes: number; created_at: string }[] | null,
         balances: bal.data as { label: string; available: number }[] | null,
         attendance: att.count,
-        tasks: tasks.data ? { open: t.filter((x) => ["NOT_STARTED", "IN_PROGRESS", "ON_HOLD"].includes(x.status)).length, done: t.filter((x) => x.status === "COMPLETED").length } : null,
+        tasks: tasks.data ? { open: t.filter((x) => ["NOT_STARTED", "IN_PROGRESS", "AWAITING_RESPONSE", "ON_HOLD"].includes(x.status)).length, done: t.filter((x) => x.status === "COMPLETED").length } : null,
         logs: logs.count,
       };
     },

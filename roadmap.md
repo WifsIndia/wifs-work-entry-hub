@@ -26,6 +26,14 @@ Not started (by request): clear-primary.
 
 Completed: Admin and Super Admin Help now document Support Assignments and Organizational Hierarchy, including the Company Manager Tasks OFF default. The existing menu order was verified without navigation changes. Support Relationships refreshes active and history data when reopened or when the browser window regains focus, while tab switching still reuses cached data; 60-card Show More and history from both views are preserved. Preview checks used read-only fixtures and wrote no records; all 151 tests passed.
 
+## Phase 6: Attendance sessions and task filters
+
+Completed: users with no office location assigned check in and out from anywhere with no location request (assigned users unchanged); Manage Employee Attendance has Add session, saving each session as its own entry, including on days with no attendance and past dates; Tasks has the "Awaiting response" status, quick filters (All, Upcoming, Due today, Overdue, Completed) with counts on the device's local date, and a "Self" assignee option at the top. Checked live with the Super Admin account, then the test attendance and task were removed; 167 tests passed.
+
+Open:
+- "Self" is shown to Admin and Super Admin only, because the task rules do not let other roles assign to themselves. Waits on the owner's answer about widening it.
+- Saved sessions cannot be deleted from the editor (not requested); the record date is locked while a day has several saved sessions.
+
 ## Focused role corrections
 
 Completed: Company Manager identity, main WIFS Manager label, Users role priority/display, and audience role selectors corrected. All 105 tests passed, including 25 focused regressions; preview labels and selectors checked with the existing account and read-only fixtures. No accounts, permissions, sidebar structure, reporting, or support logic changed.

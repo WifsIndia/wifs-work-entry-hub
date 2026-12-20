@@ -1,12 +1,12 @@
 import { useContext, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Save, RefreshCw, ShieldCheck } from "lucide-react";
+import { Plus, Save, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
-import { adminAttendanceSchema, attendanceLocalParts, attendanceRefreshKeys, attendanceRequest, attendanceTime, canManageAttendance } from "@/lib/attendance";
+import { adminAttendanceSchema, attendanceLocalParts, attendanceRefreshKeys, attendanceRequest, attendanceTime, canManageAttendance, planSessionSaves, type SessionDraft } from "@/lib/attendance";
 import { duration } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,7 +94,7 @@ function Management() {
     </div>
     {(people.error || records.error || rules.error) && <div className="mt-3 space-y-2 text-sm text-destructive" role="alert"><p>Attendance could not be loaded. Check your connection and try again.</p><Button variant="outline" onClick={async () => { await Promise.all([people.refetch(), records.refetch(), rules.refetch()]); }}><RefreshCw />Retry</Button></div>}
     {employee && records.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading attendance…</p>}
-    {employee && records.data && !records.error && rules.data && <Editor key={`${employee}:${selectedDate}:${records.dataUpdatedAt}`} employee={employee} date={selectedDate} records={records.data} timezone={timezone} today={rules.data.today} onDateChanged={setDate} />}
+    {employee && records.data && !records.error && rules.data && <Editor key={`${employee}:${selectedDate}:${records.data.map((r) => `${r.id}@${r.updated_at}`).join(",")}`} employee={employee} date={selectedDate} records={records.data} timezone={timezone} today={rules.data.today} onDateChanged={setDate} />}
     {employee && <div className="mt-6 border-t border-border pt-4">
       <h3 className="font-semibold">Correction history</h3>
       {audit.isLoading ? <p className="mt-2 text-sm text-muted-foreground">Loading correction history…</p> : audit.error ? <p className="mt-2 text-sm text-destructive" role="alert">Correction history could not be loaded.</p> : !audit.data?.length ? <p className="mt-2 text-sm text-muted-foreground">No administrator corrections recorded.</p> : <ul className="mt-3 divide-y divide-border">{audit.data.map((entry) => {
@@ -118,58 +118,78 @@ function Editor({ employee, date, records, timezone, today, onDateChanged }: { e
   const qc = useQueryClient();
   const { user } = useAuth();
   const scope = useContext(PendingContext);
-  const first = records[0];
-  const [recordId, setRecordId] = useState(first?.id ?? "");
-  const selected = records.find((r) => r.id === recordId);
-  const [editDate, setEditDate] = useState(first?.attendance_date ?? date);
-  const [checkIn, setCheckIn] = useState(attendanceLocalParts(first?.check_in_time ?? null, timezone).time);
-  const initialOut = attendanceLocalParts(first?.check_out_time ?? null, timezone);
-  const [checkOut, setCheckOut] = useState(initialOut.time);
-  const [checkoutDate, setCheckoutDate] = useState(initialOut.date || date);
+  const blank = (key: string): SessionDraft => ({ key, id: null, updatedAt: null, savedDate: null, checkIn: "", checkOut: "", checkoutDate: date, saved: null });
+  // A day with no attendance starts with one empty session, so saving creates the day's first entry.
+  const [sessions, setSessions] = useState<SessionDraft[]>(() => records.length ? records.map((r) => {
+    const out = attendanceLocalParts(r.check_out_time, timezone);
+    const saved = { checkIn: attendanceLocalParts(r.check_in_time, timezone).time, checkOut: out.time, checkoutDate: out.date || r.attendance_date };
+    return { key: r.id, id: r.id, updatedAt: r.updated_at, savedDate: r.attendance_date, ...saved, saved };
+  }) : [blank("new-0")]);
+  const [added, setAdded] = useState(1);
+  const [editDate, setEditDate] = useState(records[0]?.attendance_date ?? date);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const choose = (id: string) => {
-    const record = records.find((r) => r.id === id);
-    if (!record) return;
-    setRecordId(id); setEditDate(record.attendance_date);
-    setCheckIn(attendanceLocalParts(record.check_in_time, timezone).time);
-    const out = attendanceLocalParts(record.check_out_time, timezone);
-    setCheckOut(out.time); setCheckoutDate(out.date || record.attendance_date); setReason(""); setError("");
-  };
+  const update = (key: string, patch: Partial<SessionDraft>) => setSessions((list) => list.map((s) => s.key === key ? { ...s, ...patch } : s));
+  const addSession = () => { setSessions((list) => [...list, { ...blank(`new-${added}`), checkoutDate: editDate }]); setAdded((n) => n + 1); };
+  const plan = planSessionSaves({ employeeId: employee, date: editDate, reason, sessions });
+  const totalMinutes = records.reduce((sum, r) => sum + (r.worked_minutes ?? 0), 0);
   const save = async () => {
     setError("");
+    let savedCount = 0;
+    let current = 0;
     try {
-      const payload = adminAttendanceSchema.parse({ employee_id: employee, record_id: selected?.id ?? null, expected_updated_at: selected?.updated_at ?? null, attendance_date: editDate, check_in_time: checkIn, check_out_time: checkOut, checkout_date: checkoutDate, reason });
-      const response = await attendanceRequest((signal) => supabase.rpc("admin_save_attendance", { _payload: payload }).abortSignal(signal));
-      if (response.error) throw new Error(response.error.message);
-      const result = resultSchema.parse(response.data);
-      const saved = result.record as Attendance;
-      qc.setQueryData<Attendance[]>(["attendance-today", employee, saved.attendance_date], (previous) => [...(previous ?? []).filter((r) => r.id !== saved.id), saved].sort((a, b) => (a.check_in_time ?? "").localeCompare(b.check_in_time ?? "")));
-      if (user) qc.setQueryData<Attendance[]>(["admin-attendance", user.id, employee, saved.attendance_date], (previous) => [...(previous ?? []).filter((r) => r.id !== saved.id), saved]);
-      toast.success("Attendance saved");
-      if (result.payroll_review_months.length) toast.warning(`Finalized payroll needs review for ${result.payroll_review_months.map((m) => m.slice(0, 7)).join(", ")}. Reopen and recalculate it; finalized amounts were not changed.`);
+      const payloads = plan.map((item) => { current = item.number; return adminAttendanceSchema.parse(item.payload); });
+      let lastDate = editDate;
+      const review = new Set<string>();
+      for (const [index, payload] of payloads.entries()) {
+        current = plan[index]?.number ?? 0;
+        const response = await attendanceRequest((signal) => supabase.rpc("admin_save_attendance", { _payload: payload }).abortSignal(signal));
+        if (response.error) throw new Error(response.error.message);
+        const result = resultSchema.parse(response.data);
+        const saved = result.record as Attendance;
+        savedCount += 1; lastDate = saved.attendance_date;
+        for (const month of result.payroll_review_months) review.add(month.slice(0, 7));
+        qc.setQueryData<Attendance[]>(["attendance-today", employee, saved.attendance_date], (previous) => [...(previous ?? []).filter((r) => r.id !== saved.id), saved].sort((a, b) => (a.check_in_time ?? "").localeCompare(b.check_in_time ?? "")));
+        if (user) qc.setQueryData<Attendance[]>(["admin-attendance", user.id, employee, saved.attendance_date], (previous) => [...(previous ?? []).filter((r) => r.id !== saved.id), saved].sort((a, b) => (a.check_in_time ?? "").localeCompare(b.check_in_time ?? "")));
+      }
+      toast.success(savedCount > 1 ? `${savedCount} attendance sessions saved` : "Attendance saved");
+      if (review.size) toast.warning(`Finalized payroll needs review for ${[...review].join(", ")}. Reopen and recalculate it; finalized amounts were not changed.`);
       for (const key of attendanceRefreshKeys) void qc.invalidateQueries({ queryKey: [key] }).catch(() => undefined);
-      onDateChanged(saved.attendance_date);
+      onDateChanged(lastDate);
     } catch (failure) {
-      const message = failure instanceof z.ZodError ? failure.issues[0]?.message ?? "Check the attendance fields." : failure instanceof Error ? failure.message : "Attendance could not be saved.";
+      const detail = failure instanceof z.ZodError ? failure.issues[0]?.message ?? "Check the attendance fields." : failure instanceof Error ? failure.message : "Attendance could not be saved.";
+      const message = `${sessions.length > 1 && current ? `Session ${current}: ` : ""}${detail}${savedCount ? ` ${savedCount} other session${savedCount > 1 ? "s were" : " was"} saved.` : ""}`;
       setError(message); toast.error(message);
       // A failed/lost response must not trigger a second automatic write.
-      void qc.invalidateQueries({ queryKey: ["admin-attendance"] }).catch(() => undefined);
+      for (const key of savedCount ? attendanceRefreshKeys : ["admin-attendance"]) void qc.invalidateQueries({ queryKey: [key] }).catch(() => undefined);
     }
   };
   const busy = !!scope?.busy;
+  const severalSaved = records.length > 1;
   return <div className="mt-4 space-y-4">
-    {records.length > 1 && <div className="space-y-2"><Label>Attendance session</Label><SearchSelect aria-label="Attendance session" value={recordId} onChange={choose} disabled={busy} options={records.map((r, i) => ({ value: r.id, label: `Session ${i + 1}: ${attendanceTime(r.check_in_time, timezone)} → ${attendanceTime(r.check_out_time, timezone)}` }))} /></div>}
-    <p className="text-sm text-muted-foreground">{selected ? `Existing attendance · ${duration(selected.check_in_time, selected.check_out_time)} · ${selected.status === "checked_in" ? "Working" : "Checked out"}` : "No attendance recorded for this user and date."}</p>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <div className="space-y-2"><Label htmlFor="admin-att-date">Record date</Label><Input id="admin-att-date" type="date" value={editDate} max={today} disabled={busy} onChange={(e) => { if (checkoutDate === editDate) setCheckoutDate(e.target.value); setEditDate(e.target.value); }} /></div>
-      <div className="space-y-2"><Label htmlFor="admin-att-in">Check-in time</Label><Input id="admin-att-in" type="time" step="1" value={checkIn} disabled={busy} onChange={(e) => setCheckIn(e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="admin-att-out">Check-out time</Label><Input id="admin-att-out" type="time" step="1" value={checkOut} disabled={busy} onChange={(e) => setCheckOut(e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="admin-att-out-date">Check-out date</Label><Input id="admin-att-out-date" type="date" value={checkoutDate} min={editDate} max={today} disabled={busy || !checkOut} onChange={(e) => setCheckoutDate(e.target.value)} /></div>
-    </div>
-    <p className="text-xs text-muted-foreground">Office timezone: {timezone}</p>
+    <p className="text-sm text-muted-foreground">{records.length ? `${records.length} saved session${records.length > 1 ? "s" : ""} · day total ${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m` : "No attendance recorded for this user and date. Saving a session creates the day's attendance."}</p>
+    <div className="max-w-xs space-y-2"><Label htmlFor="admin-att-date">Record date</Label><Input id="admin-att-date" type="date" value={editDate} max={today} disabled={busy || severalSaved} onChange={(e) => { const next = e.target.value; setSessions((list) => list.map((s) => s.checkoutDate === editDate ? { ...s, checkoutDate: next } : s)); setEditDate(next); }} />
+      {severalSaved && <p className="text-xs text-muted-foreground">The date cannot be changed while the day has several saved sessions.</p>}</div>
+    <ul className="space-y-3" aria-label="Attendance sessions">
+      {sessions.map((s, i) => {
+        const record = records.find((r) => r.id === s.id);
+        return <li key={s.key} className="rounded-lg border border-border p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium">Session {i + 1}<span className="ml-2 font-normal text-muted-foreground">{record ? `${duration(record.check_in_time, record.check_out_time)} · ${record.status === "checked_in" ? "Working" : "Checked out"}` : "New — not saved yet"}</span></p>
+            {!s.id && <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`Remove session ${i + 1}`} onClick={() => setSessions((list) => list.filter((x) => x.key !== s.key))}><Trash2 />Remove</Button>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-2"><Label htmlFor={`admin-att-in-${s.key}`}>Check-in time</Label><Input id={`admin-att-in-${s.key}`} type="time" step="1" value={s.checkIn} disabled={busy} onChange={(e) => update(s.key, { checkIn: e.target.value })} /></div>
+            <div className="space-y-2"><Label htmlFor={`admin-att-out-${s.key}`}>Check-out time</Label><Input id={`admin-att-out-${s.key}`} type="time" step="1" value={s.checkOut} disabled={busy} onChange={(e) => update(s.key, { checkOut: e.target.value })} /></div>
+            <div className="space-y-2"><Label htmlFor={`admin-att-out-date-${s.key}`}>Check-out date</Label><Input id={`admin-att-out-date-${s.key}`} type="date" value={s.checkoutDate} min={editDate} max={today} disabled={busy || !s.checkOut} onChange={(e) => update(s.key, { checkoutDate: e.target.value })} /></div>
+          </div>
+        </li>;
+      })}
+    </ul>
+    <Button type="button" variant="outline" disabled={busy} onClick={addSession}><Plus />Add session</Button>
+    <p className="text-xs text-muted-foreground">Each session is saved as its own entry for this user and date. Office timezone: {timezone}</p>
     <div className="space-y-2"><Label htmlFor="admin-att-reason">Correction reason (required)</Label><Textarea id="admin-att-reason" value={reason} maxLength={2000} disabled={busy} onChange={(e) => setReason(e.target.value)} /></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <Button onClick={save} disabled={!checkIn || !reason.trim()}><Save />Save Changes</Button>
+    <Button onClick={save} disabled={!plan.length || plan.some((item) => !item.payload.check_in_time) || !reason.trim()}><Save />Save Changes</Button>
   </div>;
 }
