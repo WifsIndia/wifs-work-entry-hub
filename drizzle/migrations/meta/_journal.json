@@ -64,6 +64,20 @@
       "when": 1797787140654,
       "tag": "0008_attendance_sessions_and_awaiting_response",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797787766156,
+      "tag": "0009_task_self_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797787887898,
+      "tag": "0010_task_self_coassignee_scope",
+      "breakpoints": true
     }
   ]
 }

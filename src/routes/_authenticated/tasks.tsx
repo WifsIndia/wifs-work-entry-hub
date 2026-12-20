@@ -12,7 +12,7 @@ import { pageHead } from "@/lib/meta";
 import { formatDate } from "@/lib/format";
 import { Empty, Loading, PageHeader, StatusPill } from "@/components/AppShell";
 import { useScopedPeople } from "@/components/TeamOverview";
-import { assignableOptions, canOpenTaskEditor, taskManageAccess, withSupportNames, type TaskSupportPerson } from "@/lib/task-support-scope";
+import { assignableOptions, canOpenTaskEditor, taskManageAccess, withSelfOption, withSupportNames, type TaskSupportPerson } from "@/lib/task-support-scope";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -222,12 +222,12 @@ function TasksPage() {
 
 function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void }) {
   const { user, hasRole } = useAuth();
+  const perm = usePermission("tasks");
   const qc = useQueryClient();
   const people = useScopedPeople(hasRole("admin") ? "all" : "team");
   const supportPeople = useTaskSupportPeople();
-  const others = assignableOptions(people.data ?? [], supportPeople.data ?? []).filter((p) => p.value !== user?.id);
-  // "Self" is offered to the roles the task rules already allow to assign a task to themselves.
-  const assignable = user && hasRole("admin") ? [{ value: user.id, label: "Self", pinned: true }, ...others] : others;
+  const options = assignableOptions(people.data ?? [], supportPeople.data ?? []);
+  const assignable = withSelfOption(options, user?.id, perm.create);
   const companies = useQuery({
     queryKey: ["task-companies"],
     queryFn: async () => (await supabase.from("companies").select("id, name").eq("active", true).order("name")).data ?? [],

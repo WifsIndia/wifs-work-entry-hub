@@ -1,6 +1,6 @@
 /** Client-side helpers for support-based task scope. The database decides access; these only shape what is shown. */
 export type TaskSupportPerson = { id: string; full_name: string; employee_code: string | null; assignable: boolean };
-export type AssignOption = { value: string; label: string; hint?: string };
+export type AssignOption = { value: string; label: string; hint?: string; pinned?: boolean };
 
 /** Existing assignee choices first, then people the database says are assignable through a support relationship. */
 export function assignableOptions(
@@ -16,18 +16,26 @@ export function assignableOptions(
   return [...options.values()];
 }
 
-/** Role-based managing is unchanged; a support relationship adds it only when the role may create tasks and someone is assignable. */
-export function taskManageAccess(input: { roleManage: boolean; canCreate: boolean; support: TaskSupportPerson[] }) {
-  const supportManage = input.canCreate && input.support.some((person) => person.assignable);
-  return { roleManage: input.roleManage, supportManage, canManage: input.roleManage || supportManage };
+/** Put Self first for every user whose role may create tasks, without duplicating an existing self option. */
+export function withSelfOption(options: AssignOption[], userId: string | undefined, canCreate: boolean): AssignOption[] {
+  const others = options.filter((option) => option.value !== userId);
+  return userId && canCreate ? [{ value: userId, label: "Self", pinned: true }, ...others] : others;
 }
 
-/** A task can be opened for editing as before; someone managing only through support may edit only tasks they created. */
+/** Existing role and support scopes are unchanged; Tasks > Create also allows creating a task for Self. */
+export function taskManageAccess(input: { roleManage: boolean; canCreate: boolean; support: TaskSupportPerson[] }) {
+  const supportManage = input.canCreate && input.support.some((person) => person.assignable);
+  const selfManage = input.canCreate;
+  return { roleManage: input.roleManage, supportManage, selfManage, canManage: input.roleManage || supportManage || selfManage };
+}
+
+/** Self-created, self-assigned tasks are editable; all existing role and support editing rules stay as they were. */
 export function canOpenTaskEditor(input: {
-  access: { roleManage: boolean; supportManage: boolean }; isAdmin: boolean; userId: string | undefined;
+  access: { roleManage: boolean; supportManage: boolean; selfManage?: boolean }; isAdmin: boolean; userId: string | undefined;
   task: { assignee_id: string; created_by: string | null };
 }): boolean {
   const { access, isAdmin, userId, task } = input;
+  if (access.selfManage && !!userId && task.created_by === userId && task.assignee_id === userId) return true;
   if (access.roleManage) return isAdmin || task.assignee_id !== userId || task.created_by === userId;
   return access.supportManage && !!userId && task.created_by === userId;
 }

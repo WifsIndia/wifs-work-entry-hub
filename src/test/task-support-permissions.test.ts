@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { assignableOptions, canOpenTaskEditor, taskManageAccess, withSupportNames, type TaskSupportPerson } from "@/lib/task-support-scope";
+import { assignableOptions, canOpenTaskEditor, taskManageAccess, withSelfOption, withSupportNames, type TaskSupportPerson } from "@/lib/task-support-scope";
 
 const sql = readFileSync(".lovable/phase4/task_support_permissions.sql", "utf8");
 const flat = sql.replace(/\s+/g, " ");
@@ -104,8 +104,21 @@ describe("task assignment scope on the Tasks page", () => {
   it("opens task managing through support only with create permission and someone to assign", () => {
     expect(taskManageAccess({ roleManage: false, canCreate: true, support }).canManage).toBe(true);
     expect(taskManageAccess({ roleManage: false, canCreate: false, support }).canManage).toBe(false);
-    expect(taskManageAccess({ roleManage: false, canCreate: true, support: [support[0] as TaskSupportPerson] }).canManage).toBe(false);
-    expect(taskManageAccess({ roleManage: true, canCreate: true, support: [] })).toEqual({ roleManage: true, supportManage: false, canManage: true });
+    expect(taskManageAccess({ roleManage: false, canCreate: true, support: [support[0] as TaskSupportPerson] }).canManage).toBe(true);
+    expect(taskManageAccess({ roleManage: true, canCreate: true, support: [] })).toEqual({ roleManage: true, supportManage: false, selfManage: true, canManage: true });
+  });
+
+  it("offers Self first to every user who can create tasks, and not to users who cannot", () => {
+    const options = [{ value: "me", label: "My name" }, { value: "rep", label: "Ravi Report" }];
+    expect(withSelfOption(options, "me", true)).toEqual([{ value: "me", label: "Self", pinned: true }, { value: "rep", label: "Ravi Report" }]);
+    expect(withSelfOption(options, "me", false)).toEqual([{ value: "rep", label: "Ravi Report" }]);
+  });
+
+  it("lets a task creator edit their own self-assigned task without widening other access", () => {
+    const selfOnly = { roleManage: false, supportManage: false, selfManage: true };
+    expect(canOpenTaskEditor({ access: selfOnly, isAdmin: false, userId: "me", task: { assignee_id: "me", created_by: "me" } })).toBe(true);
+    expect(canOpenTaskEditor({ access: selfOnly, isAdmin: false, userId: "me", task: { assignee_id: "me", created_by: "boss" } })).toBe(false);
+    expect(canOpenTaskEditor({ access: selfOnly, isAdmin: false, userId: "me", task: { assignee_id: "other", created_by: "me" } })).toBe(false);
   });
 
   it("lets a support-only manager edit only tasks they created, and leaves the existing rule alone", () => {
