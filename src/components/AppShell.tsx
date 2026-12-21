@@ -50,7 +50,7 @@ const I = {
   support: { to: "/admin/support-assignments", label: "Support Assignments", icon: Handshake },
   hierarchy: { to: "/admin/org-hierarchy", label: "Organizational Hierarchy", icon: Network },
   customers: { to: "/customers", label: "Customers", icon: Users },
-  leads: { to: "/leads", label: "Leads", icon: ListChecks },
+  leads: { to: "/leads", label: "Customer Leads", icon: ListChecks },
   agentLeads: { to: "/agent-leads", label: "Agent Leads", icon: UserPlus },
   attendance: { to: "/attendance", label: "Attendance", icon: MapPin },
   myTasks: { to: "/tasks", label: "My Tasks", icon: ListChecks },

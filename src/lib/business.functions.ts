@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { familyMemberInput, type FamilyLink } from "./customer-family";
 import { type Catalog, type CompanyScope, type Customer, type CustomerHistory, assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
 
 // Data API responses are capped. Fetch every visible row so customer summaries,
@@ -31,30 +32,36 @@ async function loadCatalog(db: SupabaseClient<Database>): Promise<Catalog> {
   for (const r of [categories, companies, offers, products, sources, lostReasons]) if (r.error) throw new Error(r.error.message);
   return { categories: categories.data ?? [], companies: companies.data ?? [], offers: offers.data ?? [], products: products.data ?? [], sources: sources.data ?? [], lostReasons: lostReasons.data ?? [] };
 }
+const NO_PERSONAL = { date_of_birth: null, gender: null, marital_status: null, wedding_anniversary: null, occupation: null, address: null, family_id: null };
 type Access = { edit: boolean; delete: boolean; assign: boolean; followUp: boolean };
 export const getBusiness = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = context.supabase;
-  const [cv, lv, admin, manager] = await Promise.all([
+  const [cv, lv, admin, manager, fv] = await Promise.all([
     db.rpc("has_permission", { _user: context.userId, _module: "customers", _action: "view" }),
     db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "view" }),
     db.rpc("is_admin", { _user_id: context.userId }),
     db.rpc("has_role", { _user_id: context.userId, _role: "manager" }),
+    db.rpc("has_permission", { _user: context.userId, _module: "customer_family", _action: "view" }),
   ]);
-  for (const result of [cv, lv, admin, manager]) if (result.error) throw result.error;
+  for (const result of [cv, lv, admin, manager, fv]) if (result.error) throw result.error;
+  const familyView = !!fv.data;
   const allowed = !!cv.data || !!lv.data;
   const canViewCustomerHistory = !!admin.data || !!manager.data;
   const emptyCatalog: Catalog = { categories: [], companies: [], offers: [], products: [], sources: [], lostReasons: [] };
-  const empty = { allowed: false, companyScope: { all: false, ids: [] } as CompanyScope, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], customerHistory: [] as CustomerHistory[], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, canViewCustomerHistory: false, userId: context.userId };
+  const empty = { allowed: false, companyScope: { all: false, ids: [] } as CompanyScope, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], familyLinks: [] as FamilyLink[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], customerHistory: [] as CustomerHistory[], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, canViewCustomerHistory: false, userId: context.userId };
   if (!allowed) return empty;
   const cm = await db.rpc("wifs_is_cm", { _u: context.userId });
   if (cm.error) throw cm.error;
   const companyManager = !!cm.data;
-  const [catalog, customers, leads, assignees, activities, history, customerHistory, people, permissions, create, assign, customerCreate, attached] = await Promise.all([
+  const [catalog, allCustomers, familyLinks, leads, assignees, activities, history, customerHistory, people, permissions, create, assign, customerCreate, attached] = await Promise.all([
     loadCatalog(db),
     // Company Managers get only name, mobile and city through a narrow function, never the full customer record.
     companyManager
-      ? allRows((from, to) => db.rpc("wifs_cm_customers").order("full_name").order("id").range(from, to)).then((rows) => rows.map((c) => ({ ...c, alternate_mobile: null, email: null, primary_mobile_normalized: null, created_by: null, created_at: "", updated_at: "" }) as Customer))
+      ? allRows((from, to) => db.rpc("wifs_cm_customers").order("full_name").order("id").range(from, to)).then((rows) => rows.map((c) => ({ ...c, ...NO_PERSONAL, alternate_mobile: null, email: null, primary_mobile_normalized: null, created_by: null, created_at: "", updated_at: "" }) as Customer))
       : allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
+    familyView
+      ? allRows((from, to) => db.from("customer_family_links").select("id, customer_id, member_id, relationship").order("created_at").order("id").range(from, to))
+      : Promise.resolve([] as FamilyLink[]),
     allRows((from, to) => db.from("leads").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.from("lead_assignees").select("lead_id, user_id").order("lead_id").order("user_id").range(from, to)),
     allRows((from, to) => db.from("lead_activities").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
@@ -70,6 +77,8 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
     db.from("user_companies").select("company_id").eq("user_id", context.userId),
   ]);
   if (attached.error) throw attached.error;
+  // Personal details and family are sent only to roles with Customer Family > View.
+  const customers = familyView ? allCustomers : allCustomers.map((c) => ({ ...c, ...NO_PERSONAL }));
   // Admin and Super Admin choose from every company; everyone else only from the companies they are attached to.
   const companyScope: CompanyScope = { all: !!admin.data, ids: (attached.data ?? []).map((x) => x.company_id) };
   if (create.error) throw create.error;
@@ -79,10 +88,12 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   for (const row of permissions) {
     access[row.id] = { edit: row.can_edit, delete: row.can_delete, assign: row.can_assign, followUp: row.can_follow_up };
   }
-  return { allowed: true, companyScope, companyManager, catalog, customers, leads, assignees, activities, history, customerHistory, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, canViewCustomerHistory, userId: context.userId };
+  return { allowed: true, companyScope, companyManager, catalog, customers, familyLinks, leads, assignees, activities, history, customerHistory, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, canViewCustomerHistory, userId: context.userId };
 });
 
 function saveError(message: string) {
+  if (message.includes("duplicate key") && message.includes("customer_family_links")) return "This person is already linked to this customer's family.";
+  if (message.includes("INVALID_FAMILY_MEMBER")) return "Choose a different customer as the family member.";
   if (message.includes("DUPLICATE_MOBILE_RESTRICTED")) return "A customer with this mobile number already exists in WIFS but is not assigned to you. Ask an Admin to give you access instead of creating a duplicate.";
   if (message.includes("DUPLICATE_MOBILE")) return "A visible customer has this mobile. Select them or explicitly confirm a separate customer.";
   if (message.includes("INVALID_LEAD_OWNER")) return "Choose an active lead owner within your permitted company and reporting scope.";
@@ -91,7 +102,7 @@ function saveError(message: string) {
   if (message.includes("ASSIGNEE_REQUIRED")) return "Assign the lead to at least one user.";
   if (message.includes("TOO_MANY_ASSIGNEES")) return "A lead can be assigned to at most 50 users.";
   if (message.includes("SAME_OWNER")) return "This employee already owns the lead.";
-  if (message.includes("REASSIGN_REASON_REQUIRED")) return "Enter a reason for reassignment. Use Reassign lead to transfer ownership.";
+  if (message.includes("REASSIGN_REASON_REQUIRED")) return "Enter a reason for reassignment. Use Reassign customer lead to transfer ownership.";
   if (message.includes("LEAD_CLOSED")) return "This lead is already converted or lost. Edit the lead status first if it must be reopened.";
   if (message.includes("NEXT_FOLLOW_UP_REQUIRED")) return "Enter the next action and next follow-up date.";
   if (message.includes("PAST_FOLLOW_UP")) return "The next follow-up date cannot be in the past.";
@@ -162,6 +173,17 @@ export const saveActivity = createServerFn({ method: "POST" }).middleware([requi
 });
 export const deleteBusinessRecord = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({ table: z.enum(["customers", "leads", "lead_activities"]), id: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
   const r = await context.supabase.from(data.table).delete().eq("id", data.id).select("id");
+  if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
+  return { ok: true };
+});
+export const addFamilyMember = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => familyMemberInput.parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc("wifs_add_family_member", { _payload: data });
+  if (r.error) throw new Error(saveError(r.error.message));
+  return r.data;
+});
+// Removes only the family link; the customer record stays.
+export const removeFamilyMember = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from("customer_family_links").delete().eq("id", data.id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return { ok: true };
 });

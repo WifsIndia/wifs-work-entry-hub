@@ -17,7 +17,7 @@ export const agentGuide: RoleGuide = {
     T_FORGOT,
     { q: "I cannot convert a lead.", a: "Pick a real partner company (not Not decided), the category, the converted amount and date. A lead that is already Converted cannot be converted again." },
     { q: "My converted lead does not count in my target.", a: "Check the converted date is inside the target period, and the company and category match the target." },
-    { q: "Why can't I edit a lead?", a: "Only the lead owner can use Edit lead. If you are an extra person on the lead you can still Record follow-up." },
+    { q: "Why can't I edit a lead?", a: "Only the lead owner can use Edit customer lead. If you are an extra person on the lead you can still Record follow-up." },
     { q: "A lead is in the Overdue panel.", a: "Its follow-up date has passed. Open it and Record follow-up or Reschedule follow-up." },
     T_ACCESS_DENIED,
   ],

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/leads/")({
       ...(DUE.includes(due as typeof DUE[number]) ? { due: due as typeof DUE[number] } : {}), ...(typeof s['owner'] === 'string' && s['owner'] ? { owner: s['owner'] } : {}),
       ...(['category', 'company', 'product', 'source'] as const).reduce<Partial<Search>>((out, key) => typeof s[key] === 'string' && s[key] ? { ...out, [key]: s[key] } : out, {}) };
   },
-  head: () => pageHead('Leads','WiFS insurance and mutual fund leads, owners and follow-ups.'),
+  head: () => pageHead('Customer Leads','WiFS insurance and mutual fund leads, owners and follow-ups.'),
   loader: ({ context }) => context.queryClient.ensureQueryData(businessQuery()),
   errorComponent: BusinessError, notFoundComponent: BusinessMissing, component: Page,
 });

@@ -26,6 +26,14 @@ Not started (by request): clear-primary.
 
 Completed: Admin and Super Admin Help now document Support Assignments and Organizational Hierarchy, including the Company Manager Tasks OFF default. The existing menu order was verified without navigation changes. Support Relationships refreshes active and history data when reopened or when the browser window regains focus, while tab switching still reuses cached data; 60-card Show More and history from both views are preserved. Preview checks used read-only fixtures and wrote no records; all 151 tests passed.
 
+## Phase 8: Customer family, document visibility, Customer Leads label
+
+Completed: customers have optional personal details and a Family section (add a new or existing customer as a member, remove from family) governed by the new Customer Family matrix module; document folders and Home-level files have role and company visibility, inherited by subfolders and files; the leads module is labelled "Customer Leads". Checked live with the Super Admin account, then the test customers, folder and file were removed; 191 tests passed.
+
+Open:
+- Other roles' views (hidden documents, HR read-only personal details) were not tried live: no other accounts or companies exist yet.
+- Stored files keep the earlier download rule; only the document list hides items by role and company (the request excluded other policies).
+
 ## Phase 7: Lead form company rules and Agent Leads
 
 Completed: "Referred by" removed from the lead form (saved values kept); the lead form's company field shows only the user's attached companies (one = preselected and locked, Admin and Super Admin see all), categories and products follow the chosen company, and fields a role cannot use are hidden; new Agent Leads module with its page, sidebar entry and matrix row. Checked live with the Super Admin account; 180 tests passed.

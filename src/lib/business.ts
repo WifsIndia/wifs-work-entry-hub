@@ -97,11 +97,27 @@ export function followUpState(lead: Lead, today: string): FollowUpState {
   return lead.next_follow_up < today ? "overdue" : lead.next_follow_up === today ? "today" : "upcoming";
 }
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+export const GENDERS = ["Male", "Female", "Other"] as const;
+export const MARITAL_STATUSES = ["Single", "Married", "Divorced", "Widowed"] as const;
+/** An empty value or a real calendar date (YYYY-MM-DD). */
+export const dateInput = z.string().refine((s) => {
+  if (!s) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const date = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === s;
+}, "Enter a valid date");
+/** Personal details of a customer; sent only when the role has Customer Family access. */
+export const personalInput = z.object({
+  date_of_birth: dateInput.default(""), gender: z.union([z.literal(""), z.enum(GENDERS)]).default(""),
+  marital_status: z.union([z.literal(""), z.enum(MARITAL_STATUSES)]).default(""), wedding_anniversary: dateInput.default(""),
+  occupation: z.string().trim().max(120).default(""), address: z.string().trim().max(500).default(""),
+});
 export const customerInput = z.object({
   id: z.string().uuid().optional(), full_name: z.string().trim().min(1).max(120),
   primary_mobile: z.string().trim().max(40).refine((s) => normalizeMobile(s).length >= 6 && normalizeMobile(s).length <= 20, "Enter a valid mobile number"),
   alternate_mobile: z.string().trim().max(40).refine((s) => !s || (normalizeMobile(s).length >= 6 && normalizeMobile(s).length <= 20), "Enter a valid alternate mobile number").default(""), email: z.union([z.literal(""), z.string().trim().email().max(255)]).default(""),
   city: z.string().trim().max(120).default(""), allow_duplicate: z.boolean().default(false),
+  personal: personalInput.optional(),
 });
 export const followUpInput = z.string().refine((s) => {
   if (!s) return true;

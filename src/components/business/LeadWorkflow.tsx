@@ -42,7 +42,7 @@ export function FollowUpPanel({ lead, data }: { lead: Lead; data: BusinessData }
       {canReschedule && <Button variant="outline" onClick={() => setDialog({ kind: "reschedule" })}><CalendarClock />{lead.next_follow_up ? "Reschedule follow-up" : "Schedule follow-up"}</Button>}
       {canAct && !data.companyManager && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "CONVERTED" })}><CheckCircle2 />Mark as converted</Button>}
       {canAct && !data.companyManager && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "LOST" })}><XCircle />Mark as lost</Button>}
-      {canAssign && <Button variant="outline" onClick={() => setDialog({ kind: "assign" })}><UserRoundCog />Reassign lead</Button>}
+      {canAssign && <Button variant="outline" onClick={() => setDialog({ kind: "assign" })}><UserRoundCog />Reassign customer lead</Button>}
     </div> : <p className="text-sm text-muted-foreground">You can view this lead and its history, but your role cannot update follow-ups. Ask your manager or administrator.</p>}
     {canReschedule && !canAct && <p className="text-xs text-muted-foreground">Recording interactions needs Business Activity Create and Edit permission.</p>}
     {dialog?.kind === "record" && <FollowUpDialog lead={lead} data={data} outcome={dialog.outcome} closeAllowed={!data.companyManager} onClose={() => setDialog(null)} />}
@@ -127,7 +127,7 @@ export function ReassignDialog({ lead, data, onClose }: { lead: Lead; data: Busi
   const roles = useUserRoles().data ?? {};
   const candidates = orderUsers(data.people.filter((p) => p.assignable && p.id !== lead.owner_id), roles, (p) => p.id, (p) => p.full_name);
   const picked = candidates.find((p) => p.id === owner);
-  return <Dialog open onOpenChange={(open) => !open && onClose()}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{confirming ? "Confirm reassignment" : "Reassign lead"}</DialogTitle><DialogDescription>{lead.lead_code} · current owner {personName(data, lead.owner_id)}</DialogDescription></DialogHeader>
+  return <Dialog open onOpenChange={(open) => !open && onClose()}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{confirming ? "Confirm reassignment" : "Reassign customer lead"}</DialogTitle><DialogDescription>{lead.lead_code} · current owner {personName(data, lead.owner_id)}</DialogDescription></DialogHeader>
     {!confirming ? <>
       <Field title="Search eligible employees">{(id) => <Input id={id} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, employee code, designation or team" />}</Field>
       <p className="text-xs text-muted-foreground">Only active employees with Business Activity access inside your company and reporting scope are listed.</p>

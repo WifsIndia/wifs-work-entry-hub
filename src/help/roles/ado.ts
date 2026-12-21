@@ -3,10 +3,10 @@ import { menu, T_ACCESS_DENIED, T_ADD_CUSTOMER, T_ATTENDANCE, T_CONVERT_LOST, T_
 
 const AGENT_LEADS: TaskGuide = {
   id: "ado-agent-leads", title: "See my agents' leads", category: "team", module: "leads",
-  where: "Menu → Leads", to: "/leads",
+  where: "Menu → Customer Leads", to: "/leads",
   before: ["Your agents must be linked to you by a partner code. The office does this."],
   steps: [
-    "Open Leads from the menu.",
+    "Open Customer Leads from the menu.",
     "Your list shows your own leads and your agents' leads.",
     "Use the user filter to pick one agent.",
     "Use the partner company filter to see one company.",
@@ -51,7 +51,7 @@ const CODES_TEAM: TaskGuide = {
   steps: [
     "Each agent has a code for each partner company, and for each company the office records which ADO the agent is under.",
     "Open Team to see the people in your reporting line and their status today.",
-    "Agents under you through partner codes appear in the Person list on Targets and their leads in Leads.",
+    "Agents under you through partner codes appear in the Person list on Targets and their leads in Customer Leads.",
     "If an agent is missing or under the wrong ADO, ask your office Admin to correct the partner code.",
   ],
   see: "Your team list and the agents you can set targets for.",

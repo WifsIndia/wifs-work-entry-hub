@@ -332,6 +332,56 @@ export type Database = {
           },
         ]
       }
+      customer_family_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          member_id: string
+          relationship: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          member_id: string
+          relationship: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          member_id?: string
+          relationship?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_family_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_family_links_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_family_links_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_history: {
         Row: {
           action: string
@@ -379,44 +429,65 @@ export type Database = {
       }
       customers: {
         Row: {
+          address: string | null
           alternate_mobile: string | null
           city: string | null
           created_at: string
           created_by: string | null
           customer_code: string
+          date_of_birth: string | null
           email: string | null
+          family_id: string | null
           full_name: string
+          gender: string | null
           id: string
+          marital_status: string | null
+          occupation: string | null
           primary_mobile: string
           primary_mobile_normalized: string | null
           updated_at: string
+          wedding_anniversary: string | null
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           alternate_mobile?: string | null
           city?: string | null
           created_at?: string
           created_by?: string | null
           customer_code?: string
+          date_of_birth?: string | null
           email?: string | null
+          family_id?: string | null
           full_name: string
+          gender?: string | null
           id?: string
+          marital_status?: string | null
+          occupation?: string | null
           primary_mobile: string
           primary_mobile_normalized?: never
           updated_at?: string
+          wedding_anniversary?: string | null
         }
         Update: {
+          address?: string | null
           alternate_mobile?: string | null
           city?: string | null
           created_at?: string
           created_by?: string | null
           customer_code?: string
+          date_of_birth?: string | null
           email?: string | null
+          family_id?: string | null
           full_name?: string
+          gender?: string | null
           id?: string
+          marital_status?: string | null
+          occupation?: string | null
           primary_mobile?: string
           primary_mobile_normalized?: never
           updated_at?: string
+          wedding_anniversary?: string | null
         }
         Relationships: [
           {
@@ -516,31 +587,43 @@ export type Database = {
       }
       document_folders: {
         Row: {
+          all_companies: boolean
+          all_roles: boolean
           company_id: string | null
+          company_ids: string[]
           created_at: string
           created_by: string | null
           id: string
           name: string
           parent_id: string | null
+          target_roles: Database["public"]["Enums"]["app_role"][]
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          all_companies?: boolean
+          all_roles?: boolean
           company_id?: string | null
+          company_ids?: string[]
           created_at?: string
           created_by?: string | null
           id?: string
           name: string
           parent_id?: string | null
+          target_roles?: Database["public"]["Enums"]["app_role"][]
           updated_at?: string
         }
         Update: {
+          all_companies?: boolean
+          all_roles?: boolean
           company_id?: string | null
+          company_ids?: string[]
           created_at?: string
           created_by?: string | null
           id?: string
           name?: string
           parent_id?: string | null
+          target_roles?: Database["public"]["Enums"]["app_role"][]
           updated_at?: string
         }
         Relationships: [
@@ -569,7 +652,10 @@ export type Database = {
       }
       documents: {
         Row: {
+          all_companies: boolean
+          all_roles: boolean
           company_id: string | null
+          company_ids: string[]
           created_at: string
           employee_id: string | null
           file_path: string
@@ -578,12 +664,16 @@ export type Database = {
           mime_type: string | null
           name: string
           size_bytes: number
+          target_roles: Database["public"]["Enums"]["app_role"][]
           updated_at: string
           uploaded_by: string | null
         }
         ComputedFields: never
         Insert: {
+          all_companies?: boolean
+          all_roles?: boolean
           company_id?: string | null
+          company_ids?: string[]
           created_at?: string
           employee_id?: string | null
           file_path: string
@@ -592,11 +682,15 @@ export type Database = {
           mime_type?: string | null
           name: string
           size_bytes?: number
+          target_roles?: Database["public"]["Enums"]["app_role"][]
           updated_at?: string
           uploaded_by?: string | null
         }
         Update: {
+          all_companies?: boolean
+          all_roles?: boolean
           company_id?: string | null
+          company_ids?: string[]
           created_at?: string
           employee_id?: string | null
           file_path?: string
@@ -605,6 +699,7 @@ export type Database = {
           mime_type?: string | null
           name?: string
           size_bytes?: number
+          target_roles?: Database["public"]["Enums"]["app_role"][]
           updated_at?: string
           uploaded_by?: string | null
         }
@@ -3155,6 +3250,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
         }[]
       }
+      wifs_add_family_member: { Args: { _payload: Json }; Returns: string }
       wifs_attendance_office_assigned: {
         Args: { _uid: string }
         Returns: boolean

@@ -42,7 +42,7 @@ export const STAGE_MEANINGS = [
 export const BASIC_MENU: Record<string, MenuTourItem> = {
   dashboard: { label: "Dashboard", module: null, text: "Your home page with today's summary, cards and recent items." },
   customers: { label: "Customers", module: "customers", text: "Your customers' details and their history." },
-  leads: { label: "Leads", module: "leads", text: "Your leads, follow-ups, Overdue and Pending lists." },
+  leads: { label: "Customer Leads", module: "leads", text: "Your leads, follow-ups, Overdue and Pending lists." },
   targets: { label: "Targets", module: "targets", text: "Your targets and how much you have achieved." },
   attendance: { label: "Attendance", module: "attendance", text: "Check in and check out, and see your attendance history." },
   tasks: { label: "Tasks / My Tasks", module: "tasks", text: "Work given to you, with comments and history." },
@@ -76,20 +76,20 @@ export function menu(...keys: (keyof typeof BASIC_MENU)[]): MenuTourItem[] {
 
 export const T_QUICK_LEAD: TaskGuide = {
   id: "add-lead", title: "Add a lead quickly", category: "leads", module: "leads",
-  where: "Menu → Leads → New lead", to: "/leads",
+  where: "Menu → Customer Leads → New customer lead", to: "/leads",
   before: ["Have the customer's name and mobile number.", "Know which product category they want, such as Health Insurance."],
   steps: [
-    "Open Leads from the menu.",
-    "Tap New lead.",
+    "Open Customer Leads from the menu.",
+    "Tap New customer lead.",
     "Choose Existing customer if the person is already saved, or Quick add new customer for a new person.",
     "For a new person, type the name and mobile number.",
     "Pick the category. Partner company and product can stay as Not decided.",
     "Fill other boxes only if you know them, such as source or expected amount.",
     "Tap Create lead.",
   ],
-  see: "The new lead opens with the stage New, and it appears in your Leads list.",
+  see: "The new lead opens with the stage New, and it appears in your Customer Leads list.",
   mistakes: ["Typing the mobile number with spaces or +91 — type only the 10 digits.", "Creating a second customer for a person who is already saved. Search Existing customer first."],
-  callouts: [{ kind: "tip", text: "Only name, mobile and category are needed. You can add the rest later with Edit lead." }],
+  callouts: [{ kind: "tip", text: "Only name, mobile and category are needed. You can add the rest later with Edit customer lead." }],
 };
 
 export const T_ADD_CUSTOMER: TaskGuide = {
@@ -104,10 +104,10 @@ export const T_ADD_CUSTOMER: TaskGuide = {
 
 export const T_FOLLOW_UP: TaskGuide = {
   id: "record-follow-up", title: "Record a follow-up", category: "leads", module: "leads",
-  where: "Menu → Leads → open a lead → Record follow-up", to: "/leads",
+  where: "Menu → Customer Leads → open a lead → Record follow-up", to: "/leads",
   before: ["Call, visit or message the customer first, so you know what happened."],
   steps: [
-    "Open Leads and tap the lead's name.",
+    "Open Customer Leads and tap the lead's name.",
     "Tap Record follow-up.",
     "Choose how you contacted them, such as a call.",
     "Write a short note about what the customer said.",
@@ -125,22 +125,22 @@ export const T_FOLLOW_UP: TaskGuide = {
 
 export const T_STAGES: TaskGuide = {
   id: "lead-stages", title: "What each lead stage means", category: "leads", module: "leads",
-  where: "Menu → Leads → Stage column", to: "/leads",
+  where: "Menu → Customer Leads → Stage column", to: "/leads",
   before: ["Nothing. This is only an explanation."],
   steps: STAGE_MEANINGS,
   see: "The stage is shown on every lead in the list and on the lead page.",
-  mistakes: ["Trying to change the stage with Edit lead. Stages change only through Record follow-up."],
+  mistakes: ["Trying to change the stage with Edit customer lead. Stages change only through Record follow-up."],
 };
 
 export const T_CONVERT_LOST: TaskGuide = {
   id: "convert-or-lose", title: "Mark a lead Converted or Lost", category: "leads", module: "leads",
-  where: "Menu → Leads → open a lead → Mark as converted / Mark as lost", to: "/leads",
+  where: "Menu → Customer Leads → open a lead → Mark as converted / Mark as lost", to: "/leads",
   before: [
     "For Converted: know the partner company, category, converted amount in rupees and converted date.",
     "For Lost: know why the customer said no.",
   ],
   steps: [
-    "Open Leads and tap the lead.",
+    "Open Customer Leads and tap the lead.",
     "Tap Mark as converted, or Mark as lost.",
     "For Converted: pick the partner company (not Not decided), the category, type the converted amount and check the converted date (today is filled in).",
     "For Lost: choose a Lost reason and add a note if you like.",
@@ -223,16 +223,16 @@ export const T_FORGOT: Faq = {
 
 export const T_TEAM_LEADS: TaskGuide = {
   id: "team-leads", title: "See my team's leads", category: "team", module: "leads",
-  where: "Menu → Leads", to: "/leads", before: ["The office must have added the reporting managers for your team."],
-  steps: ["Open Leads.", "Use the user filter to choose a team member, or leave it clear to see all visible leads.", "Choose a stage, category or partner company if needed.", "Open a lead to read its details and follow-ups.", "Check Overdue and Pending: no follow-up date for leads that need attention."],
+  where: "Menu → Customer Leads", to: "/leads", before: ["The office must have added the reporting managers for your team."],
+  steps: ["Open Customer Leads.", "Use the user filter to choose a team member, or leave it clear to see all visible leads.", "Choose a stage, category or partner company if needed.", "Open a lead to read its details and follow-ups.", "Check Overdue and Pending: no follow-up date for leads that need attention."],
   see: "Your own leads and leads from people in your reporting chain.", mistakes: ["Expecting to see another manager's team. Only the records you may see are listed."],
 };
 export const T_ASSIGN_LEAD: TaskGuide = {
   id: "assign-reassign-lead", title: "Assign or reassign a lead", category: "leads", module: "leads",
-  where: "Menu → Leads → open a lead → Reassign lead", to: "/leads", before: ["You need permission to assign this lead.", "Choose who will take responsibility and write the handover reason."],
-  steps: ["Open the lead in Leads.", "Tap Reassign lead.", "Search eligible employees and select the new owner.", "Fill Reason or handover note.", "Tap Continue and check the new owner.", "Tap Confirm reassignment.", "To add other people without changing the owner, use Edit lead and the assigned-users picker. Keep the owner selected."],
-  see: "The owner changes, the new owner receives a notification, and the reason is kept in history.", mistakes: ["Leaving the reason empty.", "Removing the owner from assigned users instead of using Reassign lead."],
-  callouts: [{ kind: "warning", text: "Managers assign within their team. Admin and Super Admin can assign to anyone. Extra assignees may record follow-ups but do not automatically get Edit lead." }],
+  where: "Menu → Customer Leads → open a lead → Reassign customer lead", to: "/leads", before: ["You need permission to assign this lead.", "Choose who will take responsibility and write the handover reason."],
+  steps: ["Open the lead in Customer Leads.", "Tap Reassign customer lead.", "Search eligible employees and select the new owner.", "Fill Reason or handover note.", "Tap Continue and check the new owner.", "Tap Confirm reassignment.", "To add other people without changing the owner, use Edit customer lead and the assigned-users picker. Keep the owner selected."],
+  see: "The owner changes, the new owner receives a notification, and the reason is kept in history.", mistakes: ["Leaving the reason empty.", "Removing the owner from assigned users instead of using Reassign customer lead."],
+  callouts: [{ kind: "warning", text: "Managers assign within their team. Admin and Super Admin can assign to anyone. Extra assignees may record follow-ups but do not automatically get Edit customer lead." }],
 };
 export const T_TEAM_TARGETS: TaskGuide = {
   id: "team-targets", title: "Set and review team targets", category: "targets", module: "targets",
@@ -368,7 +368,7 @@ export const T_PAYROLL: TaskGuide = {
 export const OFFICE_FAQ: Faq[] = [
   { q: "A user is missing from a list.", a: "Check the filters and whether the person is in the company or reporting team you may see." },
   { q: "I cannot edit a lead.", a: "An extra assignee has a read-only view but can record follow-ups. The owner and permitted managers or Admins can edit." },
-  { q: "Reassign lead will not continue.", a: "Select the new owner and fill Reason or handover note. Managers must choose an eligible team member." },
+  { q: "Reassign customer lead will not continue.", a: "Select the new owner and fill Reason or handover note. Managers must choose an eligible team member." },
   { q: "It says a mobile number already exists.", a: "Search for the saved customer first. A number cannot be reused for a customer you cannot see; ask your office Admin." },
   { q: "My report has fewer records than expected.", a: "Check the date, person, company and status filters. Reports show only records you may see." },
   { q: "I cannot convert a lead.", a: "Use Mark as converted and enter the company, category, amount and date. A Converted lead cannot be converted twice." },

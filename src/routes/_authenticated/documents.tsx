@@ -14,19 +14,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AudienceFields, audienceError, audienceSummary, useCompanyNames, type Audience } from "@/components/AudienceFields";
+import { EVERYONE, audienceColumns, descendantFolderIds, toAudience, type AudienceRow } from "@/lib/documents";
 
 export const Route = createFileRoute("/_authenticated/documents")({
   head: () => pageHead("Documents", "Company policies and employee documents."),
   component: () => <RequireModule module="documents"><Page /></RequireModule>,
 });
 
-interface FolderRow {
+interface FolderRow extends AudienceRow {
   id: string;
   name: string;
   parent_id: string | null;
   company_id: string | null;
 }
-interface DocRow {
+interface DocRow extends AudienceRow {
   id: string;
   name: string;
   folder_id: string | null;
@@ -52,13 +54,14 @@ function Page() {
   const [folderDialog, setFolderDialog] = useState<FolderRow | "new" | null>(null);
   const [renameDoc, setRenameDoc] = useState<DocRow | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [companyId, setCompanyId] = useState("");
+  const [uploadDialog, setUploadDialog] = useState(false);
+  const [homeAudience, setHomeAudience] = useState<Audience>(EVERYONE);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const folders = useQuery({
     queryKey: ["doc-folders", user?.id],
     enabled: !!user,
-    queryFn: async () => ((await supabase.from("document_folders").select("id, name, parent_id, company_id").order("name")).data ?? []) as FolderRow[],
+    queryFn: async () => ((await supabase.from("document_folders").select("id, name, parent_id, company_id, all_roles, target_roles, all_companies, company_ids").order("name")).data ?? []) as FolderRow[],
   });
   const docs = useQuery({
     queryKey: ["documents", user?.id],
@@ -67,18 +70,15 @@ function Page() {
       ((
         await supabase
           .from("documents")
-          .select("id, name, folder_id, company_id, employee_id, file_path, mime_type, size_bytes, created_at, uploader:profiles!documents_uploaded_by_fkey(full_name)")
+          .select("id, name, folder_id, company_id, all_roles, target_roles, all_companies, company_ids, employee_id, file_path, mime_type, size_bytes, created_at, uploader:profiles!documents_uploaded_by_fkey(full_name)")
           .order("created_at", { ascending: false })
       ).data ?? []) as unknown as DocRow[],
   });
-  const companies = useQuery({
-    queryKey: ["companies-list"],
-    queryFn: async () => (await supabase.from("companies").select("id, name").eq("active", true).order("name")).data ?? [],
-  });
+  const companies = useCompanyNames();
   // Personal employee documents live in the employee profile, not the shared listing.
   const ownerDocs = (docs.data ?? []).filter((d) => !d.employee_id);
   const canUploadHere = perm.create;
-  const companyName = (id: string | null) => (id ? companies.data?.find((c) => c.id === id)?.name ?? "Company" : "All staff");
+  const visibleTo = (row: AudienceRow) => audienceSummary(toAudience(row), companies.data);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["doc-folders"] });
@@ -102,8 +102,8 @@ function Page() {
   const upload = async (list: FileList | null) => {
     if (!list?.length || !user) return;
     setUploading(true);
-    // Files inside a company folder inherit that folder's company.
-    const company = current?.company_id ?? (companyId || null);
+    // Files inside a folder take that folder's visibility; files at Home use what was chosen in the upload dialog.
+    const audience = audienceColumns(current ? toAudience(current) : homeAudience);
     for (const file of Array.from(list)) {
       if (file.size > 20 * 1048576) {
         toast.error(`${file.name} is larger than 20 MB.`);
@@ -121,7 +121,7 @@ function Page() {
         mime_type: file.type || null,
         size_bytes: file.size,
         folder_id: folderId,
-        company_id: company,
+        ...audience,
         employee_id: null,
         uploaded_by: user.id,
       });
@@ -178,7 +178,7 @@ function Page() {
               </Button>
             )}
             {canUploadHere && (
-              <Button onClick={() => fileRef.current?.click()} disabled={uploading}>
+              <Button onClick={() => (current ? fileRef.current?.click() : setUploadDialog(true))} disabled={uploading}>
                 {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} Upload
               </Button>
             )}
@@ -193,21 +193,6 @@ function Page() {
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" placeholder="Search all documents" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        {perm.create && !current?.company_id && (companies.data?.length ?? 0) > 0 && (
-          <select
-            className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:h-9 md:text-sm"
-            value={companyId}
-            onChange={(e) => setCompanyId(e.target.value)}
-            aria-label="Visible to"
-          >
-            <option value="">Uploads visible to: all staff</option>
-            {companies.data!.map((c) => (
-              <option key={c.id} value={c.id}>
-                Uploads visible to: {c.name}
-              </option>
-            ))}
-          </select>
-        )}
       </div>
 
       {!q && (
@@ -238,10 +223,10 @@ function Page() {
                 <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setFolderId(f.id)}>
                   <Folder className="size-5 shrink-0 text-primary" />
                   <span className="truncate font-medium">{f.name}</span>
-                  <span className="hidden truncate text-xs text-muted-foreground sm:inline">{companyName(f.company_id)}</span>
+                  <span className="hidden min-w-0 truncate rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground sm:inline">{visibleTo(f)}</span>
                 </button>
                 {perm.edit && (
-                  <Button size="icon" variant="ghost" aria-label="Rename folder" onClick={() => setFolderDialog(f)}>
+                  <Button size="icon" variant="ghost" aria-label="Edit folder" onClick={() => setFolderDialog(f)}>
                     <Pencil className="size-4" />
                   </Button>
                 )}
@@ -258,10 +243,10 @@ function Page() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{d.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {typeOf(d)} · {fmtSize(d.size_bytes)} · {d.uploader?.full_name ?? "—"} · {formatDate(d.created_at)} ·{" "}
-                    {companyName(d.company_id)}
+                    {typeOf(d)} · {fmtSize(d.size_bytes)} · {d.uploader?.full_name ?? "—"} · {formatDate(d.created_at)}
                     {q && ` · ${folderPath(d.folder_id)}`}
                   </p>
+                  <p className="mt-1"><span className="inline-block max-w-full truncate rounded-full bg-muted px-2 py-0.5 align-bottom text-xs text-muted-foreground">{visibleTo(d)}</span></p>
                 </div>
                 <div className="col-start-2 flex flex-wrap gap-1 sm:ml-auto sm:shrink-0">
                 <Button size="icon" variant="ghost" aria-label="Open" onClick={() => openDoc(d, false)}>
@@ -291,10 +276,36 @@ function Page() {
         <FolderDialog
           folder={folderDialog === "new" ? null : folderDialog}
           parent={current}
-          companies={companies.data ?? []}
+          folders={allFolders}
+          companies={companies.data}
           onClose={() => setFolderDialog(null)}
           onSaved={refresh}
         />
+      )}
+      {uploadDialog && (
+        <Dialog open onOpenChange={(o) => !o && setUploadDialog(false)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Upload to Home</DialogTitle>
+            </DialogHeader>
+            <AudienceFields value={homeAudience} onChange={setHomeAudience} />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setUploadDialog(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  const problem = audienceError(homeAudience);
+                  if (problem) return toast.error(problem);
+                  setUploadDialog(false);
+                  fileRef.current?.click();
+                }}
+              >
+                <Upload className="size-4" /> Choose files
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {renameDoc && (
         <DocDialog doc={renameDoc} folders={allFolders} folderPath={folderPath} onClose={() => setRenameDoc(null)} onSaved={refresh} />
@@ -306,37 +317,49 @@ function Page() {
 function FolderDialog({
   folder,
   parent,
+  folders,
   companies,
   onClose,
   onSaved,
 }: {
   folder: FolderRow | null;
   parent: FolderRow | null;
-  companies: { id: string; name: string }[];
+  folders: FolderRow[];
+  companies: { id: string; name: string }[] | undefined;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { user } = useAuth();
   const [name, setName] = useState(folder?.name ?? "");
-  const [company, setCompany] = useState(folder?.company_id ?? parent?.company_id ?? "");
+  // A subfolder always has its parent's visibility; only a top-level folder chooses its own.
+  const [audience, setAudience] = useState<Audience>(parent ? toAudience(parent) : folder ? toAudience(folder) : EVERYONE);
   const [saving, setSaving] = useState(false);
-  const inherited = !folder && !!parent?.company_id;
 
   const save = async () => {
     if (!name.trim()) return toast.error("Folder name is required.");
+    const problem = parent ? null : audienceError(audience);
+    if (problem) return toast.error(problem);
     setSaving(true);
-    const { error } = folder
-      ? await supabase.from("document_folders").update({ name: name.trim() }).eq("id", folder.id)
-      : await supabase.from("document_folders").insert({
-          name: name.trim(),
-          parent_id: parent?.id ?? null,
-          company_id: company || null,
-          created_by: user!.id,
-        });
+    const columns = audienceColumns(audience);
+    let error: unknown;
+    if (folder) {
+      ({ error } = await supabase.from("document_folders").update({ name: name.trim(), ...columns }).eq("id", folder.id));
+      // The folder's visibility applies to every subfolder and every file inside it.
+      const below = descendantFolderIds(folders, folder.id);
+      if (!error && below.length) ({ error } = await supabase.from("document_folders").update(columns).in("id", below));
+      if (!error) ({ error } = await supabase.from("documents").update(columns).in("folder_id", [folder.id, ...below]).is("employee_id", null));
+    } else {
+      ({ error } = await supabase.from("document_folders").insert({
+        name: name.trim(),
+        parent_id: parent?.id ?? null,
+        ...columns,
+        created_by: user!.id,
+      }));
+    }
     setSaving(false);
-    if (error) return toast.error("You are not allowed to do this.");
-    toast.success(folder ? "Folder renamed" : "Folder created");
     onSaved();
+    if (error) return toast.error("You are not allowed to do this.");
+    toast.success(folder ? "Folder updated" : "Folder created");
     onClose();
   };
 
@@ -344,30 +367,21 @@ function FolderDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{folder ? "Rename folder" : "New folder"}</DialogTitle>
+          <DialogTitle>{folder ? "Edit folder" : "New folder"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label>Name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus />
           </div>
-          {!folder && (
-            <div className="space-y-1.5">
-              <Label>Visible to</Label>
-              <select
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                value={company}
-                disabled={inherited}
-                onChange={(e) => setCompany(e.target.value)}
-              >
-                <option value="">All staff</option>
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+          {parent ? (
+            <div className="space-y-1 rounded-lg border border-border p-3 text-sm">
+              <p className="font-medium">Who can see this</p>
+              <p>{audienceSummary(audience, companies)}</p>
+              <p className="text-xs text-muted-foreground">Same as the folder "{parent.name}". Change it on the top-level folder.</p>
             </div>
+          ) : (
+            <AudienceFields value={audience} onChange={setAudience} />
           )}
         </div>
         <DialogFooter>
@@ -405,7 +419,7 @@ function DocDialog({
     const target = folders.find((f) => f.id === folder);
     const { error } = await supabase
       .from("documents")
-      .update({ name: name.trim(), folder_id: folder || null, company_id: target?.company_id ?? doc.company_id })
+      .update({ name: name.trim(), folder_id: folder || null, ...(target ? audienceColumns(toAudience(target)) : {}) })
       .eq("id", doc.id);
     setSaving(false);
     if (error) return toast.error("You are not allowed to do this.");
