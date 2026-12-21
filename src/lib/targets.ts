@@ -36,6 +36,23 @@ export function duplicateOf(targets: Target[], t: { id?: string; employee_id: st
     && (x.partner_company_id ?? null) === (t.partner_company_id ?? null) && (x.category_id ?? null) === (t.category_id ?? null));
 }
 
+export type TargetRights = { create: boolean; edit: boolean };
+
+/** People the signed-in user may pick as the owner of a new target: themselves with Personal Targets create, team members with Targets create. */
+export function targetOwnerOptions(people: TargetPerson[], uid: string, team: TargetRights, personal: TargetRights): TargetPerson[] {
+  return people.filter((p) => (team.create && p.can_set) || (p.id === uid && personal.create));
+}
+
+/** The user's own id when they are the only possible owner (no eligible team members), so the field is preselected and locked. */
+export function lockedTargetOwner(options: TargetPerson[], uid: string): string {
+  return options.length === 1 && options[0]?.id === uid ? uid : "";
+}
+
+/** Edit by the team rule, or a target the user created for themselves with Personal Targets edit. */
+export function canEditTarget(t: Pick<Target, "employee_id" | "set_by">, uid: string, canSetOwner: boolean, team: TargetRights, personal: TargetRights): boolean {
+  return (team.edit && canSetOwner) || (personal.edit && !!uid && t.employee_id === uid && t.set_by === uid);
+}
+
 export async function loadTargets() {
   const [t, p, people] = await Promise.all([
     supabase.from("sales_targets").select("*").order("start_date", { ascending: false }),

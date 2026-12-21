@@ -31,7 +31,7 @@ const SET_TARGETS: TaskGuide = {
     "Add Notes and tap Save.",
   ],
   see: "The target appears under Team targets with progress bars.",
-  mistakes: ["Trying to set your own target — your manager or Admin sets it.", "Giving two active targets for the same period — the app warns you but still allows it."],
+  mistakes: ["Giving two active targets for the same period — the app warns you but still allows it."],
   callouts: [{ kind: "tip", text: "Targets are never deleted. To stop one, Edit it and set the status to Closed." }],
 };
 

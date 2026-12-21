@@ -154,7 +154,7 @@ export const T_CONVERT_LOST: TaskGuide = {
 export const T_MY_TARGET: TaskGuide = {
   id: "my-target", title: "See my target and progress", category: "targets", module: "targets",
   where: "Menu → Targets → My targets", to: "/targets",
-  before: ["Your manager, ADO or Admin must set a target for you first."],
+  before: ["Your manager, ADO or Admin sets a target for you, or you add your own with New target."],
   steps: [
     "Open Targets from the menu.",
     "Stay on the My targets tab.",

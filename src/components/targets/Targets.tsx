@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { todayISO } from "@/lib/format";
 import { rupees } from "@/lib/business";
-import { daysLeft, duplicateOf, loadTargets, percent, periodEnd, PERIOD_LABELS, PERIODS, type Period, type Target, type TargetPerson, type TargetProgress } from "@/lib/targets";
+import { canEditTarget, daysLeft, duplicateOf, loadTargets, lockedTargetOwner, targetOwnerOptions, percent, periodEnd, PERIOD_LABELS, PERIODS, type Period, type Target, type TargetPerson, type TargetProgress } from "@/lib/targets";
 import { Empty, Loading } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,9 @@ const ROLE_LABEL: Record<string, string> = { manager: "Manager", ado: "ADO", age
 
 export function TargetsPage() {
   const { user } = useAuth();
-  const perm = usePermissions().get("targets");
+  const perms = usePermissions();
+  const perm = perms.get("targets");
+  const personal = perms.get("personal_targets");
   const q = useTargets();
   const scope = useScopeOptions();
   const [tab, setTab] = useState<"mine" | "team">("mine");
@@ -59,7 +61,8 @@ export function TargetsPage() {
   const { targets, progress, people } = q.data;
   const settable = people.filter((p) => p.can_set);
   const hasTeam = settable.length > 0;
-  const canCreate = perm.create && hasTeam;
+  const owners = targetOwnerOptions(people, uid, perm, personal);
+  const canCreate = owners.length > 0;
   const names = Object.fromEntries(people.map((p) => [p.id, p]));
   const companies = scope.data?.companies ?? [];
   const categories = scope.data?.categories ?? [];
@@ -109,12 +112,12 @@ export function TargetsPage() {
               companyName={companies.find((c) => c.id === t.partner_company_id)?.name}
               categoryName={categories.find((c) => c.id === t.category_id)?.name}
               setBy={t.set_by ? names[t.set_by]?.full_name : undefined}
-              onEdit={perm.edit && names[t.employee_id]?.can_set ? () => setEditing(t) : undefined} />
+              onEdit={canEditTarget(t, uid, !!names[t.employee_id]?.can_set, perm, personal) ? () => setEditing(t) : undefined} />
           ))}
         </div>
       )}
       {editing && (
-        <TargetDialog target={editing === "new" ? null : editing} people={settable} targets={targets}
+        <TargetDialog target={editing === "new" ? null : editing} people={editing === "new" ? owners : people} lockedOwner={lockedTargetOwner(owners, uid)} targets={targets}
           companies={companies} categories={categories} onClose={() => setEditing(null)} />
       )}
     </div>
@@ -170,13 +173,13 @@ function TargetCard({ t, p, person, companyName, categoryName, setBy, onEdit }: 
   );
 }
 
-function TargetDialog({ target, people, targets, companies, categories, onClose }: {
-  target: Target | null; people: TargetPerson[]; targets: Target[];
+function TargetDialog({ target, people, lockedOwner, targets, companies, categories, onClose }: {
+  target: Target | null; people: TargetPerson[]; lockedOwner: string; targets: Target[];
   companies: { id: string; name: string; active: boolean }[]; categories: { id: string; name: string; active: boolean }[]; onClose: () => void;
 }) {
   const qc = useQueryClient();
   const [f, setF] = useState(() => ({
-    employee_id: target?.employee_id ?? "",
+    employee_id: target?.employee_id ?? lockedOwner,
     period_type: (target?.period_type ?? "MONTHLY") as Period,
     start_date: target?.start_date ?? todayISO().slice(0, 8) + "01",
     end_date: target?.end_date ?? periodEnd(todayISO().slice(0, 8) + "01", "MONTHLY"),
@@ -225,7 +228,7 @@ function TargetDialog({ target, people, targets, companies, categories, onClose 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2">
             <Label>Person</Label>
-            <SearchSelect aria-label="Person" byRole disabled={!!target} value={f.employee_id} onChange={(v) => set({ employee_id: v })} placeholder="Choose a person"
+            <SearchSelect aria-label="Person" byRole disabled={!!target || !!lockedOwner} value={f.employee_id} onChange={(v) => set({ employee_id: v })} placeholder="Choose a person"
               options={people.map((p) => ({ value: p.id, label: p.full_name }))} />
           </div>
           <div className="space-y-1">

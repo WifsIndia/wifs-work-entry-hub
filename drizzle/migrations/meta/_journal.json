@@ -92,6 +92,13 @@
       "when": 1797835636171,
       "tag": "0012_customer_family_and_document_audience",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797847898163,
+      "tag": "0013_personal_targets",
+      "breakpoints": true
     }
   ]
 }

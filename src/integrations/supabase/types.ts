@@ -3307,6 +3307,10 @@ export type Database = {
         Args: { _actor: string; _emp: string }
         Returns: boolean
       }
+      wifs_can_set_team_target: {
+        Args: { _actor: string; _emp: string }
+        Returns: boolean
+      }
       wifs_cm_company: {
         Args: { _company: string; _u: string }
         Returns: boolean
