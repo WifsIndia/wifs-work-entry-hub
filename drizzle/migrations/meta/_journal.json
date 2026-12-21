@@ -99,6 +99,13 @@
       "when": 1797847898163,
       "tag": "0013_personal_targets",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797849047835,
+      "tag": "0014_target_assignment",
+      "breakpoints": true
     }
   ]
 }

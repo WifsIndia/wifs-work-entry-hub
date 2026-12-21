@@ -3502,6 +3502,13 @@ export type Database = {
         }
         Returns: string
       }
+      wifs_target_assignees: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_ids: string[]
+          id: string
+        }[]
+      }
       wifs_target_people: {
         Args: Record<PropertyKey, never>
         Returns: {

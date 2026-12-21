@@ -26,6 +26,13 @@ Not started (by request): clear-primary.
 
 Completed: Admin and Super Admin Help now document Support Assignments and Organizational Hierarchy, including the Company Manager Tasks OFF default. The existing menu order was verified without navigation changes. Support Relationships refreshes active and history data when reopened or when the browser window regains focus, while tab switching still reuses cached data; 60-card Show More and history from both views are preserved. Preview checks used read-only fixtures and wrote no records; all 151 tests passed.
 
+## Phase 10: Assign targets by user, role and company
+
+Completed: new Assign Targets matrix module; New target dialog has an "Assign to" choice (Myself, Specific users, By role, Everyone, optional company) with a preview list and one target per person, skipping people who already have one; Admin-level delete of targets; Targets page filters (user, role, company, status, period, Personal/Assigned) and tidier layout.
+
+Open:
+- Assigning to other people was not tried live: only the Super Admin account exists and no companies.
+
 ## Phase 9: Personal targets
 
 Completed: new Personal Targets matrix module; anyone with it can create a target for themselves and edit targets they created for themselves (Admin and Super Admin included); "New target" no longer depends on having team members, and with no team the owner is preselected and locked. Rules for other people's targets and progress counting unchanged.

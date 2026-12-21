@@ -118,6 +118,7 @@ export const MODULE_GROUPS: { title: string; modules: ModuleDef[] }[] = [
     { key: "agent_leads", label: "Agent Leads", note: "People who could become agents. Users see the agent leads they created; Admins see all; WIFS Managers see those created by people they can view." },
     { key: "targets", label: "Targets", note: "Create/Edit apply only to people the user may set targets for (Admin: anyone; Manager: reporting chain; ADO: mapped agents). Company Managers never see targets.", actions: { can_delete: "", can_approve: "" } },
     { key: "personal_targets", label: "Personal Targets", note: "Create/Edit apply only to a target a person sets for themselves. Company Managers never see targets.", actions: { can_delete: "", can_approve: "" } },
+    { key: "target_assignment", label: "Assign Targets (user, role, company)", note: "Create = give one target to several people at once (specific users, a role, or everyone, optionally within a company). Delete = delete a target. Always limited to people the user may set targets for. Company Managers never see targets.", actions: { can_approve: "" } },
   ] },
   { title: "Finance & reports", modules: [
     { key: "payroll", label: "Payroll" },
