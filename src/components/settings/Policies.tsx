@@ -114,6 +114,7 @@ export const MODULE_GROUPS: { title: string; modules: ModuleDef[] }[] = [
   { title: "Business", modules: [
     { key: "customers", label: "Customers", note: "Records stay limited to customers the user may see. Import is Admin / Super Admin only.", actions: { can_approve: "" } },
     { key: "leads", label: "Leads", note: "View includes follow-ups. Create + Edit = record follow-ups and reschedule. Records stay limited to assigned users and their managers.", actions: { can_approve: "Assign / Reassign" } },
+    { key: "agent_leads", label: "Agent Leads", note: "People who could become agents. Users see the agent leads they created; Admins see all; WIFS Managers see those created by people they can view." },
     { key: "targets", label: "Targets", note: "Create/Edit apply only to people the user may set targets for (Admin: anyone; Manager: reporting chain; ADO: mapped agents). Company Managers never see targets.", actions: { can_delete: "", can_approve: "" } },
   ] },
   { title: "Finance & reports", modules: [

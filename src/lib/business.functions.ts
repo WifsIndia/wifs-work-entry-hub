@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { type Catalog, type Customer, type CustomerHistory, assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
+import { type Catalog, type CompanyScope, type Customer, type CustomerHistory, assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
 
 // Data API responses are capped. Fetch every visible row so customer summaries,
 // histories and duplicate warnings never silently stop at the first page.
@@ -44,12 +44,12 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   const allowed = !!cv.data || !!lv.data;
   const canViewCustomerHistory = !!admin.data || !!manager.data;
   const emptyCatalog: Catalog = { categories: [], companies: [], offers: [], products: [], sources: [], lostReasons: [] };
-  const empty = { allowed: false, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], customerHistory: [] as CustomerHistory[], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, canViewCustomerHistory: false, userId: context.userId };
+  const empty = { allowed: false, companyScope: { all: false, ids: [] } as CompanyScope, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], customerHistory: [] as CustomerHistory[], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, canViewCustomerHistory: false, userId: context.userId };
   if (!allowed) return empty;
   const cm = await db.rpc("wifs_is_cm", { _u: context.userId });
   if (cm.error) throw cm.error;
   const companyManager = !!cm.data;
-  const [catalog, customers, leads, assignees, activities, history, customerHistory, people, permissions, create, assign, customerCreate] = await Promise.all([
+  const [catalog, customers, leads, assignees, activities, history, customerHistory, people, permissions, create, assign, customerCreate, attached] = await Promise.all([
     loadCatalog(db),
     // Company Managers get only name, mobile and city through a narrow function, never the full customer record.
     companyManager
@@ -67,7 +67,11 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
     db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "create" }),
     db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "approve" }),
     db.rpc("has_permission", { _user: context.userId, _module: "customers", _action: "create" }),
+    db.from("user_companies").select("company_id").eq("user_id", context.userId),
   ]);
+  if (attached.error) throw attached.error;
+  // Admin and Super Admin choose from every company; everyone else only from the companies they are attached to.
+  const companyScope: CompanyScope = { all: !!admin.data, ids: (attached.data ?? []).map((x) => x.company_id) };
   if (create.error) throw create.error;
   if (assign.error) throw assign.error;
   if (customerCreate.error) throw customerCreate.error;
@@ -75,7 +79,7 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   for (const row of permissions) {
     access[row.id] = { edit: row.can_edit, delete: row.can_delete, assign: row.can_assign, followUp: row.can_follow_up };
   }
-  return { allowed: true, companyManager, catalog, customers, leads, assignees, activities, history, customerHistory, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, canViewCustomerHistory, userId: context.userId };
+  return { allowed: true, companyScope, companyManager, catalog, customers, leads, assignees, activities, history, customerHistory, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, canViewCustomerHistory, userId: context.userId };
 });
 
 function saveError(message: string) {

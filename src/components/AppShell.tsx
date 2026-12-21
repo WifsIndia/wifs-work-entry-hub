@@ -28,6 +28,7 @@ import {
   Inbox,
   Handshake,
   Network,
+  UserPlus,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +51,7 @@ const I = {
   hierarchy: { to: "/admin/org-hierarchy", label: "Organizational Hierarchy", icon: Network },
   customers: { to: "/customers", label: "Customers", icon: Users },
   leads: { to: "/leads", label: "Leads", icon: ListChecks },
+  agentLeads: { to: "/agent-leads", label: "Agent Leads", icon: UserPlus },
   attendance: { to: "/attendance", label: "Attendance", icon: MapPin },
   myTasks: { to: "/tasks", label: "My Tasks", icon: ListChecks },
   tasks: { to: "/tasks", label: "Tasks", icon: ListChecks },
@@ -103,6 +105,7 @@ const NAV: NavEntry[] = [
   { item: I.hierarchy, module: null, roles: ["super_admin", "admin"] },
   { item: I.customers, module: "customers" },
   { item: I.leads, module: "leads" },
+  { item: I.agentLeads, module: "agent_leads" },
   { item: I.targets, module: "targets" },
   { item: I.attendance, module: "attendance" },
   { item: I.tasks, module: "tasks" },

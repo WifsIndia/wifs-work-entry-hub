@@ -26,6 +26,14 @@ Not started (by request): clear-primary.
 
 Completed: Admin and Super Admin Help now document Support Assignments and Organizational Hierarchy, including the Company Manager Tasks OFF default. The existing menu order was verified without navigation changes. Support Relationships refreshes active and history data when reopened or when the browser window regains focus, while tab switching still reuses cached data; 60-card Show More and history from both views are preserved. Preview checks used read-only fixtures and wrote no records; all 151 tests passed.
 
+## Phase 7: Lead form company rules and Agent Leads
+
+Completed: "Referred by" removed from the lead form (saved values kept); the lead form's company field shows only the user's attached companies (one = preselected and locked, Admin and Super Admin see all), categories and products follow the chosen company, and fields a role cannot use are hidden; new Agent Leads module with its page, sidebar entry and matrix row. Checked live with the Super Admin account; 180 tests passed.
+
+Open:
+- Lead sources are not linked to companies in the existing setup, so they are not narrowed by company.
+- Locked single-company behaviour and non-admin roles were not tried live: no companies or other accounts exist yet.
+
 ## Phase 6: Attendance sessions and task filters
 
 Completed: users with no office location assigned check in and out from anywhere with no location request (assigned users unchanged); Manage Employee Attendance has Add session, saving each session as its own entry, including on days with no attendance and past dates; Tasks has the "Awaiting response" status, quick filters (All, Upcoming, Due today, Overdue, Completed) with counts on the device's local date, and a "Self" assignee option at the top. Checked live with the Super Admin account, then the test attendance and task were removed; 167 tests passed.

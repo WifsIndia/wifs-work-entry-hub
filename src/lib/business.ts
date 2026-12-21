@@ -20,6 +20,29 @@ export type Catalog = {
 /** Partner companies offering a category (active only, plus the current value when editing). */
 export const companiesFor = (c: Catalog, categoryId: string, keep = "") =>
   c.companies.filter((x) => x.id === keep || (x.active && c.offers.some((o) => o.company_id === x.id && o.category_id === categoryId)));
+/** Which partner companies a user may pick in a form: everything for Admin and Super Admin, otherwise only attached ones. */
+export type CompanyScope = { all: boolean; ids: string[] };
+type ScopedCompany = { id: string; active: boolean };
+const attachedOnly = <T extends ScopedCompany>(companies: readonly T[], scope: CompanyScope) =>
+  companies.filter((x) => x.active && (scope.all || scope.ids.includes(x.id)));
+/** Companies shown in a form's company field (plus the saved value when editing). */
+export const attachedCompanies = <T extends ScopedCompany>(companies: readonly T[], scope: CompanyScope, keep = "") =>
+  companies.filter((x) => x.id === keep || (x.active && (scope.all || scope.ids.includes(x.id))));
+/** The company to preselect and lock: set only when the user is attached to exactly one company. */
+export const lockedCompanyId = (companies: readonly ScopedCompany[], scope: CompanyScope) => {
+  const mine = attachedOnly(companies, scope);
+  return !scope.all && mine.length === 1 ? mine[0]?.id ?? "" : "";
+};
+export const companyOffers = (c: Catalog, companyId: string, categoryId: string) =>
+  c.offers.some((o) => o.company_id === companyId && o.category_id === categoryId);
+/** Categories for the chosen company (all active ones while no company is chosen). */
+export const categoriesFor = (c: Catalog, companyId: string, keep = "") =>
+  c.categories.filter((x) => x.id === keep || (x.active && (!companyId || companyOffers(c, companyId, x.id))));
+/** Changing the company clears a category or product that no longer belongs to it. */
+export const applyCompanyChange = <F extends { category_id: string; partner_company_id: string; product_id: string }>(c: Catalog, form: F, companyId: string): F => ({
+  ...form, partner_company_id: companyId, product_id: "",
+  category_id: !companyId || companyOffers(c, companyId, form.category_id) ? form.category_id : "",
+});
 export const productsFor = (c: Catalog, categoryId: string, companyId: string, keep = "") =>
   c.products.filter((x) => x.id === keep || (x.active && x.category_id === categoryId && x.company_id === companyId));
 export const leadProductLabel = (c: Catalog, l: { category_id: string | null; partner_company_id: string | null; product_id: string | null; product_interest: string }) =>

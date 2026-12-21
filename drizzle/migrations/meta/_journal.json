@@ -78,6 +78,13 @@
       "when": 1797787887898,
       "tag": "0010_task_self_coassignee_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797834197767,
+      "tag": "0011_agent_leads_module",
+      "breakpoints": true
     }
   ]
 }

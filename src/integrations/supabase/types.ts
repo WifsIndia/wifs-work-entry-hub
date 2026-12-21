@@ -14,6 +14,76 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_leads: {
+        Row: {
+          city: string | null
+          company_id: string | null
+          created_at: string
+          created_by: string | null
+          current_occupation: string | null
+          email: string | null
+          experience: string | null
+          full_name: string
+          id: string
+          lead_source: string | null
+          mobile: string
+          next_follow_up: string | null
+          notes: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_occupation?: string | null
+          email?: string | null
+          experience?: string | null
+          full_name: string
+          id?: string
+          lead_source?: string | null
+          mobile: string
+          next_follow_up?: string | null
+          notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_occupation?: string | null
+          email?: string | null
+          experience?: string | null
+          full_name?: string
+          id?: string
+          lead_source?: string | null
+          mobile?: string
+          next_follow_up?: string | null
+          notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_leads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_leads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           active: boolean
