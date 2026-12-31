@@ -127,6 +127,13 @@
       "when": 1798746436628,
       "tag": "0017_support_reason_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798746618799,
+      "tag": "0018_support_reason_close_metadata",
+      "breakpoints": true
     }
   ]
 }

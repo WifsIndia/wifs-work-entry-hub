@@ -37,6 +37,13 @@ describe("support assignment reason is optional", () => {
     expect(guard).toContain("IF NEW.ended_by IS DISTINCT FROM _actor THEN");
   });
 
+  it("lets an assignment close without a reason", () => {
+    expect(migration).toContain("DROP CONSTRAINT IF EXISTS support_assignments_close_metadata");
+    const close = migration.slice(migration.indexOf("ADD CONSTRAINT support_assignments_close_metadata"));
+    expect(close).toContain("end_date IS NOT NULL AND ended_by IS NOT NULL");
+    expect(close).not.toContain("end_reason IS NOT NULL");
+  });
+
   it("keeps the reason box out of the save buttons", () => {
     expect(dialog).not.toContain("supportChanged && !supportReason.trim()");
     expect(dialog).toContain('label="Reason for support helper change (optional)"');
