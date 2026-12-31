@@ -16,6 +16,7 @@ import { updateCredentials } from "@/lib/employees.functions";
 import { CompanyManagerLinks, PartnerCodesEditor } from "@/components/partners/UserPartnerLinks";
 import { isReportingManagerAllowed, reportingAssignmentsChanged } from "@/lib/reporting";
 import { orderUsers } from "@/lib/user-order";
+import { USERNAME_ERROR, USERNAME_RE } from "@/lib/username";
 import {
   canEditSupportAssignments,
   isSupportHelperRole,
@@ -213,7 +214,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
         const uname = (f.username ?? "").trim().toLowerCase();
         const email = f.email.trim().toLowerCase();
         if (!uname && row.username) throw new Error("Username cannot be removed once set.");
-        if (uname && !/^[a-z0-9._-]{3,30}$/.test(uname)) throw new Error("Username must be 3–30 letters, numbers, dots, dashes or underscores.");
+        if (uname && !USERNAME_RE.test(uname)) throw new Error(USERNAME_ERROR);
         if (newPw && newPw.length < MIN_PASSWORD) throw new Error(`Password must be at least ${MIN_PASSWORD} characters.`);
         const creds = {
           id: row.id,
