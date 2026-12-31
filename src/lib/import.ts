@@ -6,7 +6,7 @@ export const USER_COLUMNS: ImportColumn[] = [
   { key: "employee_code", header: "Employee Code", help: "Unique code, e.g. WIFS001. Must not already exist.", sample: "WIFS101" },
   { key: "full_name", header: "Full Name", required: true, help: "Person's full name.", sample: "Priya Sharma" },
   { key: "email", header: "Email", required: true, help: "Sign-in email. Must be unique.", sample: "priya.sharma@example.com" },
-  { key: "username", header: "Username", help: "3–30 letters, numbers, dots, dashes or underscores. Left blank: made from the email.", sample: "priya.sharma" },
+  { key: "username", header: "Username", help: "3–30 characters with no spaces (letters, numbers, or symbols). Left blank: made from the email.", sample: "priya.sharma" },
   { key: "phone", header: "Mobile Number", help: "Digits, may start with +. Must be unique.", sample: "+91 98765 43210" },
   { key: "joining_date", header: "Date of Joining", help: "YYYY-MM-DD or DD/MM/YYYY.", sample: "2026-01-15" },
   { key: "department", header: "Department", help: "Existing department name.", sample: "", list: "departments" },

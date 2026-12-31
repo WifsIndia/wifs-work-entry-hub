@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { USERNAME_ERROR, USERNAME_RE } from "./username";
 
 const schema = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(6, "Password must be at least 6 characters.").max(72),
   full_name: z.string().trim().min(1).max(120),
-  username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/, "Username must be 3–30 letters, numbers, dots, dashes or underscores."),
+  username: z.string().trim().toLowerCase().regex(USERNAME_RE, USERNAME_ERROR),
   role: z.enum(["admin", "hr", "manager", "employee", "ado", "agent", "company_manager"]),
 });
 
@@ -63,7 +64,7 @@ export const updateCredentials = createServerFn({ method: "POST" })
     z.object({
       id: z.string().uuid(),
       email: z.string().trim().toLowerCase().email().max(255).optional(),
-      username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/, "Username must be 3–30 letters, numbers, dots, dashes or underscores.").optional(),
+      username: z.string().trim().toLowerCase().regex(USERNAME_RE, USERNAME_ERROR).optional(),
       password: z.string().min(6, "Password must be at least 6 characters.").max(72).optional(),
     }).parse(d),
   )

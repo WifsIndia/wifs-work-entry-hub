@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MAX_IMPORT_ROWS, parseDate, type ImportResult, type RowResult } from "./import";
 import { customerInput, normalizeMobile } from "./business";
 import { EMPLOYMENT_TYPES } from "./employment";
+import { USERNAME_ERROR, USERNAME_RE } from "./username";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 
 const input = z.object({ rows: z.array(z.record(z.string(), z.string().max(2000))).min(1).max(MAX_IMPORT_ROWS), commit: z.boolean() });
@@ -65,7 +66,7 @@ export const importUsers = createServerFn({ method: "POST" })
         else if (seen.phone.has(digits)) dups.push(`Mobile Number repeats row ${seen.phone.get(digits)! + 2}`);
       }
       let username = norm(r["username"] ?? "");
-      if (username && !/^[a-z0-9._-]{3,30}$/.test(username)) errors.push("Username must be 3–30 letters, numbers, dots, dashes or underscores");
+      if (username && !USERNAME_RE.test(username)) errors.push(USERNAME_ERROR);
       else if (username && (usernames.has(username) || seen.user.has(username))) dups.push("Username already taken");
       if (!username && email) {
         const base = (email.split("@")[0] ?? "").replace(/[^a-z0-9._-]/g, "").slice(0, 26).padEnd(3, "0");

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { signInWithUsername } from "@/lib/login.functions";
+import { USERNAME_RE } from "@/lib/username";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -46,22 +47,33 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     const id = email.trim();
-    if (!id.includes("@")) {
+    const tryUsername = async () => {
       try {
         const r = await signInWithUsername({ data: { username: id, password } });
-        if (!r.ok) { setBusy(false); toast.error(r.error); return; }
+        if (!r.ok) return { ok: false as const, error: r.error };
         const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
-        setBusy(false);
-        if (error) { toast.error("Could not sign in. Please try again."); return; }
+        if (error) return { ok: false as const, error: "Could not sign in. Please try again." };
+        return { ok: true as const };
       } catch {
-        setBusy(false);
-        toast.error("Incorrect username or password.");
-        return;
+        return { ok: false as const, error: "Incorrect username or password." };
       }
+    };
+    if (!id.includes("@")) {
+      const r = await tryUsername();
+      setBusy(false);
+      if (!r.ok) { toast.error(r.error); return; }
       navigate({ to: "/dashboard", replace: true });
       return;
     }
     const { error } = await supabase.auth.signInWithPassword({ email: id, password });
+    if (error && USERNAME_RE.test(id.toLowerCase())) {
+      const r = await tryUsername();
+      if (r.ok) {
+        setBusy(false);
+        navigate({ to: "/dashboard", replace: true });
+        return;
+      }
+    }
     setBusy(false);
     if (error) {
       toast.error(

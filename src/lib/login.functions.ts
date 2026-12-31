@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { USERNAME_RE } from "./username";
 
 const schema = z.object({
-  username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/),
+  username: z.string().trim().toLowerCase().regex(USERNAME_RE),
   password: z.string().min(1).max(72),
 });
 

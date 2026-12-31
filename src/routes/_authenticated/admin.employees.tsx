@@ -13,6 +13,7 @@ import { ConfirmDelete } from "@/components/settings/shared";
 import { usePermission } from "@/lib/permissions";
 import { EmployeeEditDialog } from "@/components/EmployeeEditDialog";
 import { MIN_PASSWORD, ROLE_LABELS } from "@/lib/employment";
+import { USERNAME_ERROR, USERNAME_RE } from "@/lib/username";
 import { Empty, Loading, PageHeader, RequireModule, RequireRole, StatusPill } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -157,7 +158,7 @@ function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose
   const [f, setF] = useState({ full_name: "", username: "", email: "", password: "", role: "employee" as AppRole });
   const [saving, setSaving] = useState(false);
   const submit = async () => {
-    if (!/^[a-z0-9._-]{3,30}$/.test(f.username.trim().toLowerCase())) return toast.error("Username must be 3–30 letters, numbers, dots, dashes or underscores.");
+    if (!USERNAME_RE.test(f.username.trim().toLowerCase())) return toast.error(USERNAME_ERROR);
     if (f.password.length < MIN_PASSWORD) return toast.error(`Temporary password must be at least ${MIN_PASSWORD} characters.`);
     setSaving(true);
     try {
