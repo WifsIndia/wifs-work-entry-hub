@@ -2226,7 +2226,7 @@ export type Database = {
           id: string
           is_primary: boolean
           manager_id: string
-          reason: string
+          reason: string | null
           start_date: string
         }
         ComputedFields: never
@@ -2238,7 +2238,7 @@ export type Database = {
           id?: string
           is_primary: boolean
           manager_id: string
-          reason: string
+          reason?: string | null
           start_date?: string
         }
         Update: {
@@ -2249,7 +2249,7 @@ export type Database = {
           id?: string
           is_primary?: boolean
           manager_id?: string
-          reason?: string
+          reason?: string | null
           start_date?: string
         }
         Relationships: [

@@ -193,10 +193,6 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
     return assigned && !isReportingManagerAllowed(f.role, assigned.role);
   });
   const save = async () => {
-    if (reportingChanged && !reportingReason.trim()) {
-      toast.error("Enter a reason for changing reporting managers.");
-      return;
-    }
     setSaving(true);
     try {
       const upd: Database["public"]["Tables"]["profiles"]["Update"] = {
@@ -233,7 +229,6 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
         const { error: reportingError } = await supabase.rpc("wifs_update_user_reporting", args);
         if (reportingError) {
           const message = reportingError.message;
-          if (message.includes("REPORTING_REASON_REQUIRED")) throw new Error("Enter a reason for changing reporting managers.");
           if (message.includes("REPORTING_CYCLE")) throw new Error("This reporting change would create a circular reporting chain.");
           if (message.includes("REPORTING_ROLE_CHANGE_CONFLICT")) throw new Error("This role cannot be used while the user's current reporting links remain assigned.");
           if (message.includes("INVALID_REPORTING_MANAGER")) throw new Error("Choose reporting managers allowed for this user's role.");
@@ -324,7 +319,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
               {canManagers ? "The first selected person is the primary manager. Choose people allowed for this user's role." : "Only Admin or Super Admin can change reporting managers."}
             </p>
             {incompatibleManagers.length > 0 && <p className="text-xs text-muted-foreground">Some existing links do not match this role's rules. They are preserved until you change them; role changes must use valid links.</p>}
-            {reportingChanged && <Field label="Reason for reporting change"><Textarea maxLength={1000} value={reportingReason} onChange={(event) => setReportingReason(event.target.value)} placeholder="Why are these reporting managers changing?" /></Field>}
+            {reportingChanged && <Field label="Reason for reporting change (optional)"><Textarea maxLength={1000} value={reportingReason} onChange={(event) => setReportingReason(event.target.value)} placeholder="Why are these reporting managers changing?" /></Field>}
           </Field>
           {supportVisible && (
             <section className="space-y-3 border-t border-border pt-3 sm:col-span-2" aria-label="Support helpers">
@@ -446,7 +441,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
           </section>
         </div>
         {canManagers && meta.isError && <p className="text-xs text-destructive">Reporting details could not be loaded. Try again before saving.</p>}
-        <Button onClick={save} disabled={saving || (canManagers && !meta.isSuccess) || (reportingChanged && !reportingReason.trim()) }>Save changes</Button>
+        <Button onClick={save} disabled={saving || (canManagers && !meta.isSuccess)}>Save changes</Button>
       </DialogContent>
     </Dialog>
   );

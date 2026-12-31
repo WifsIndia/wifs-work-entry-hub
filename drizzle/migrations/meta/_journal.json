@@ -134,6 +134,13 @@
       "when": 1798746618799,
       "tag": "0018_support_reason_close_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798746941580,
+      "tag": "0019_reporting_reason_optional",
+      "breakpoints": true
     }
   ]
 }
