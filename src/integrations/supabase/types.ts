@@ -2486,7 +2486,7 @@ export type Database = {
           helper_id: string
           id: string
           is_primary: boolean
-          reason: string
+          reason: string | null
           start_date: string
           subject_id: string
         }
@@ -2500,7 +2500,7 @@ export type Database = {
           helper_id: string
           id?: string
           is_primary?: boolean
-          reason: string
+          reason?: string | null
           start_date?: string
           subject_id: string
         }
@@ -2513,7 +2513,7 @@ export type Database = {
           helper_id?: string
           id?: string
           is_primary?: boolean
-          reason?: string
+          reason?: string | null
           start_date?: string
           subject_id?: string
         }
@@ -3416,7 +3416,7 @@ export type Database = {
           helper_id: string
           id: string
           is_primary: boolean
-          reason: string
+          reason: string | null
           start_date: string
           subject_id: string
         }[]
@@ -3438,7 +3438,7 @@ export type Database = {
           helper_id: string
           id: string
           is_primary: boolean
-          reason: string
+          reason: string | null
           start_date: string
           subject_id: string
         }[]
@@ -3474,7 +3474,7 @@ export type Database = {
           helper_id: string
           id: string
           is_primary: boolean
-          reason: string
+          reason: string | null
           start_date: string
           subject_id: string
         }[]

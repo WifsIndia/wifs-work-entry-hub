@@ -39,7 +39,6 @@ type SupportAssignmentRow = Database["public"]["Tables"]["support_assignments"][
 
 function supportMutationError(message: string): Error {
   if (message.includes("SUPPORT_ASSIGNMENT_CHANGE_NOT_ALLOWED")) return new Error("Only Admin or Super Admin can change support helpers.");
-  if (message.includes("SUPPORT_ASSIGNMENT_REASON_REQUIRED")) return new Error("Enter a reason for changing support helpers.");
   if (message.includes("SUPPORT_HELPER_ALREADY_ACTIVE")) return new Error("That helper is already active for this user.");
   if (message.includes("SUPPORT_HELPER_NOT_ACTIVE")) return new Error("The active helper list changed. Reload this user and try again.");
   return new Error("Could not save support helpers. Refresh the user and try again.");
@@ -196,10 +195,6 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
   const save = async () => {
     if (reportingChanged && !reportingReason.trim()) {
       toast.error("Enter a reason for changing reporting managers.");
-      return;
-    }
-    if (supportChanged && !supportReason.trim()) {
-      toast.error("Enter a reason for changing support helpers.");
       return;
     }
     setSaving(true);
@@ -363,7 +358,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
               {!isAdmin && <p className="text-xs text-muted-foreground">Only Admin or Super Admin can edit support helpers.</p>}
               {isAdmin && !isSupportSubjectRole(f.role) && <p className="text-xs text-muted-foreground">Save the subject's role change before editing support helpers.</p>}
               {supportVisible && meta.data?.supportError && <p className="text-xs text-destructive">Support helpers could not be loaded. Refresh and try again.</p>}
-              {supportChanged && <Field label="Reason for support helper change"><Textarea maxLength={1000} value={supportReason} onChange={(event) => setSupportReason(event.target.value)} placeholder="Why are these support helpers changing?" /></Field>}
+              {supportChanged && <Field label="Reason for support helper change (optional)"><Textarea maxLength={1000} value={supportReason} onChange={(event) => setSupportReason(event.target.value)} placeholder="Why are these support helpers changing?" /></Field>}
             </section>
           )}
           <Field label="Status">
@@ -451,7 +446,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
           </section>
         </div>
         {canManagers && meta.isError && <p className="text-xs text-destructive">Reporting details could not be loaded. Try again before saving.</p>}
-        <Button onClick={save} disabled={saving || (canManagers && !meta.isSuccess) || (reportingChanged && !reportingReason.trim()) || (supportChanged && !supportReason.trim())}>Save changes</Button>
+        <Button onClick={save} disabled={saving || (canManagers && !meta.isSuccess) || (reportingChanged && !reportingReason.trim()) }>Save changes</Button>
       </DialogContent>
     </Dialog>
   );

@@ -199,3 +199,10 @@ BEGIN
   RETURN _new_id;
 END;
 $function$;
+
+-- A closed assignment no longer has to carry a reason: the check that forced one
+-- when an assignment was ended is replaced by one that only requires the closer.
+ALTER TABLE public.support_assignments DROP CONSTRAINT IF EXISTS support_assignments_close_metadata;
+ALTER TABLE public.support_assignments ADD CONSTRAINT support_assignments_close_metadata
+  CHECK ((end_date IS NULL AND end_reason IS NULL AND ended_by IS NULL)
+      OR (end_date IS NOT NULL AND ended_by IS NOT NULL));

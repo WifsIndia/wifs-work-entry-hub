@@ -81,18 +81,28 @@ describe("Admin Support Assignments", () => {
     expect(screen.getByRole("button", { name: /History/ })).toBeTruthy();
   });
 
-  it("changes the primary helper only through the existing function, with a mandatory reason", async () => {
+  it("changes the primary helper only through the existing function, with an optional reason", async () => {
     mount(<SupportAssignmentsManagement people={PEOPLE} canEdit />);
     // Only the non-primary helper offers the action.
     fireEvent.click(await screen.findByRole("button", { name: /Make primary/ }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Hari Helper stays active as a regular helper/)).toBeTruthy();
     const confirm = within(dialog).getByRole("button", { name: /Make primary/ }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
+    expect(confirm.disabled).toBe(false);
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "  Workload change  " } });
     fireEvent.click(confirm);
     await waitFor(() => expect(state.rpc).toEqual([
       { fn: "wifs_support_change_primary", args: { _subject: "agent", _helper: "h2", _reason: "Workload change" } },
+    ]));
+  });
+
+  it("saves the primary change with the reason left empty", async () => {
+    mount(<SupportAssignmentsManagement people={PEOPLE} canEdit />);
+    fireEvent.click(await screen.findByRole("button", { name: /Make primary/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Make primary/ }));
+    await waitFor(() => expect(state.rpc).toEqual([
+      { fn: "wifs_support_change_primary", args: { _subject: "agent", _helper: "h2", _reason: "" } },
     ]));
   });
 

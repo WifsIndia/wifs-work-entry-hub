@@ -46,7 +46,6 @@ function displayName(people: EmpRow[], id: string | null): string {
 
 function assignmentError(message: string): string {
   if (message.includes("SUPPORT_ASSIGNMENT_CHANGE_NOT_ALLOWED")) return "Only Admin or Super Admin can change support assignments.";
-  if (message.includes("SUPPORT_ASSIGNMENT_REASON_REQUIRED")) return "Enter a reason for this change.";
   if (message.includes("SUPPORT_HELPER_ALREADY_ACTIVE")) return "That helper is already active for this subject.";
   if (message.includes("SUPPORT_HELPER_NOT_ACTIVE")) return "The helper list changed. Refresh and try again.";
   return "Could not save this support assignment. Refresh and try again.";
@@ -344,7 +343,7 @@ function AddHelperDialog({ subject, people, activeHelperIds, onClose, onSaved }:
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={saving || helperIds.length === 0 || !reason.trim()}>{helperIds.length > 1 ? "Add helpers" : "Add helper"}</Button>
+          <Button onClick={submit} disabled={saving || helperIds.length === 0}>{helperIds.length > 1 ? "Add helpers" : "Add helper"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -380,7 +379,7 @@ function ChangePrimaryDialog({ subject, assignment, people, currentPrimaryId, on
         <ReasonInput value={reason} onChange={setReason} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={saving || !reason.trim()}>Make primary</Button>
+          <Button onClick={submit} disabled={saving}>Make primary</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -410,7 +409,7 @@ function RemoveHelperDialog({ subject, assignment, people, onClose, onSaved }: {
         <ReasonInput value={reason} onChange={setReason} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button variant="destructive" onClick={submit} disabled={!reason.trim()}>Remove helper</Button>
+          <Button variant="destructive" onClick={submit}>Remove helper</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -449,7 +448,7 @@ function ReassignHelperDialog({ subject, assignment, people, activeHelperIds, on
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={!helperId || !reason.trim()}>Reassign helper</Button>
+          <Button onClick={submit} disabled={!helperId}>Reassign helper</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -505,7 +504,7 @@ function AssignmentHistoryDialog({ scope, people, onClose }: { scope: HistorySco
 function ReasonInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <div className="space-y-2">
-      <Label>Reason (required)</Label>
+      <Label>Reason (optional)</Label>
       <Textarea maxLength={1000} value={value} onChange={(event) => onChange(event.target.value)} placeholder="Why is this support assignment changing?" />
     </div>
   );
