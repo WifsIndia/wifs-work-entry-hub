@@ -44,7 +44,6 @@ import { Route as AuthenticatedHelpGuideIdRouteImport } from './routes/_authenti
 import { Route as AuthenticatedLeadsIndexRouteImport } from './routes/_authenticated/leads.index'
 import { Route as AuthenticatedLeadsLeadIdRouteImport } from './routes/_authenticated/leads.$leadId'
 import { Route as AuthenticatedSuperAdminSettingsRouteImport } from './routes/_authenticated/super-admin.settings'
-import { Route as AuthenticatedSuperAdminTestSetupRouteImport } from './routes/_authenticated/super-admin.test-setup'
 import { Route as AuthenticatedAdminSettingsOfficeLocationRouteImport } from './routes/_authenticated/admin.settings.office-location'
 
 const IndexRoute = IndexRouteImport.update({
@@ -232,12 +231,6 @@ const AuthenticatedSuperAdminSettingsRoute =
     path: '/super-admin/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSuperAdminTestSetupRoute =
-  AuthenticatedSuperAdminTestSetupRouteImport.update({
-    id: '/super-admin/test-setup',
-    path: '/super-admin/test-setup',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedAdminSettingsOfficeLocationRoute =
   AuthenticatedAdminSettingsOfficeLocationRouteImport.update({
     id: '/admin/settings/office-location',
@@ -277,7 +270,6 @@ export interface FileRoutesByFullPath {
   '/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/super-admin/settings': typeof AuthenticatedSuperAdminSettingsRoute
-  '/super-admin/test-setup': typeof AuthenticatedSuperAdminTestSetupRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/help/': typeof AuthenticatedHelpIndexRoute
   '/leads/': typeof AuthenticatedLeadsIndexRoute
@@ -312,7 +304,6 @@ export interface FileRoutesByTo {
   '/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/super-admin/settings': typeof AuthenticatedSuperAdminSettingsRoute
-  '/super-admin/test-setup': typeof AuthenticatedSuperAdminTestSetupRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/help': typeof AuthenticatedHelpIndexRoute
   '/leads': typeof AuthenticatedLeadsIndexRoute
@@ -352,7 +343,6 @@ export interface FileRoutesById {
   '/_authenticated/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
   '/_authenticated/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/_authenticated/super-admin/settings': typeof AuthenticatedSuperAdminSettingsRoute
-  '/_authenticated/super-admin/test-setup': typeof AuthenticatedSuperAdminTestSetupRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/help/': typeof AuthenticatedHelpIndexRoute
   '/_authenticated/leads/': typeof AuthenticatedLeadsIndexRoute
@@ -392,7 +382,6 @@ export interface FileRouteTypes {
     | '/help/$guideId'
     | '/leads/$leadId'
     | '/super-admin/settings'
-    | '/super-admin/test-setup'
     | '/customers/'
     | '/help/'
     | '/leads/'
@@ -427,7 +416,6 @@ export interface FileRouteTypes {
     | '/help/$guideId'
     | '/leads/$leadId'
     | '/super-admin/settings'
-    | '/super-admin/test-setup'
     | '/customers'
     | '/help'
     | '/leads'
@@ -466,7 +454,6 @@ export interface FileRouteTypes {
     | '/_authenticated/help/$guideId'
     | '/_authenticated/leads/$leadId'
     | '/_authenticated/super-admin/settings'
-    | '/_authenticated/super-admin/test-setup'
     | '/_authenticated/customers/'
     | '/_authenticated/help/'
     | '/_authenticated/leads/'
@@ -727,13 +714,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSuperAdminSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/super-admin/test-setup': {
-      id: '/_authenticated/super-admin/test-setup'
-      path: '/super-admin/test-setup'
-      fullPath: '/super-admin/test-setup'
-      preLoaderRoute: typeof AuthenticatedSuperAdminTestSetupRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/admin/settings/office-location': {
       id: '/_authenticated/admin/settings/office-location'
       path: '/admin/settings/office-location'
@@ -813,7 +793,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminOrgHierarchyRoute: typeof AuthenticatedAdminOrgHierarchyRoute
   AuthenticatedAdminSupportAssignmentsRoute: typeof AuthenticatedAdminSupportAssignmentsRoute
   AuthenticatedSuperAdminSettingsRoute: typeof AuthenticatedSuperAdminSettingsRoute
-  AuthenticatedSuperAdminTestSetupRoute: typeof AuthenticatedSuperAdminTestSetupRoute
   AuthenticatedAdminSettingsOfficeLocationRoute: typeof AuthenticatedAdminSettingsOfficeLocationRoute
 }
 
@@ -844,7 +823,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminSupportAssignmentsRoute:
     AuthenticatedAdminSupportAssignmentsRoute,
   AuthenticatedSuperAdminSettingsRoute: AuthenticatedSuperAdminSettingsRoute,
-  AuthenticatedSuperAdminTestSetupRoute: AuthenticatedSuperAdminTestSetupRoute,
   AuthenticatedAdminSettingsOfficeLocationRoute:
     AuthenticatedAdminSettingsOfficeLocationRoute,
 }
